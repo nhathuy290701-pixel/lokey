@@ -248,26 +248,24 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 5. Phòng chat thời gian thực qua Firebase Realtime Database */
+  /* 5. Phòng chat thời gian thực qua Firebase Auth (Google + Email/Password) & Realtime DB */
   if (page === "chat") {
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
     const inputEl = document.getElementById("chatMessageInput");
-    const nickEl = document.getElementById("chatNickname");
+    const sendBtnEl = document.getElementById("chatSendBtn");
     const noteEl = document.getElementById("chatModeNote");
     const statusEl = document.getElementById("chatOnlineStatus");
 
-    const clientId =
-      sessionStorage.getItem("lokey-client-id") ||
-      `u_${Math.random().toString(36).slice(2, 9)}`;
-    sessionStorage.setItem("lokey-client-id", clientId);
-
-    if (nickEl) {
-      nickEl.value = localStorage.getItem("lokey-nick") || "Khách";
-      nickEl.addEventListener("input", () => {
-        localStorage.setItem("lokey-nick", nickEl.value.trim() || "Khách");
-      });
-    }
+    const authBoxEl = document.getElementById("chatAuthBox");
+    const userSummaryEl = document.getElementById("chatUserSummary");
+    const googleBtnEl = document.getElementById("googleLoginBtn");
+    const emailFormEl = document.getElementById("emailAuthForm");
+    const emailInputEl = document.getElementById("authEmail");
+    const passInputEl = document.getElementById("authPassword");
+    const registerBtnEl = document.getElementById("registerEmailBtn");
+    const logoutBtnEl = document.getElementById("logoutBtn");
+    const errorEl = document.getElementById("chatAuthError");
 
     const firebaseConfig = {
       apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
@@ -280,18 +278,8 @@
       measurementId: "G-W8WSRDJE74"
     };
 
-    const useFirebase = Boolean(
-      firebaseConfig &&
-      window.firebase &&
-      firebaseConfig.databaseURL
-    );
-
-    const STORAGE_KEY = "lokey-room-messages-v1";
-    const channel =
-      typeof BroadcastChannel !== "undefined"
-        ? new BroadcastChannel("lokey-realtime-chat")
-        : null;
-
+    let currentUser = null;
+    let dbRef = null;
     let messages = [];
 
     function formatTime(ts) {
@@ -299,15 +287,30 @@
       return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
     }
 
+    function getDisplayName(user) {
+      if (!user) return "";
+      if (user.displayName && user.displayName.trim()) {
+        return user.displayName.trim().slice(0, 32);
+      }
+      if (user.email) {
+        return user.email.split("@")[0].slice(0, 32);
+      }
+      return "Thành viên";
+    }
+
+    function setAuthError(msg) {
+      if (errorEl) errorEl.textContent = msg || "";
+    }
+
     function renderMessages(list) {
       if (!messagesEl) return;
       messagesEl.innerHTML = list
         .map((m) => {
-          const isSelf = m.senderId === clientId;
+          const isSelf = Boolean(currentUser && m.uid && m.uid === currentUser.uid);
           return `
             <div class="chat-msg${isSelf ? " is-self" : ""}">
               <div class="chat-msg-head">
-                <span class="chat-author">${escapeHtml(m.author || "Khách")}</span>
+                <span class="chat-author">${escapeHtml(m.author || "Thành viên")}</span>
                 <span>·</span>
                 <span>${formatTime(m.time)}</span>
               </div>
@@ -319,29 +322,40 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function loadLocalMessages() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
+    function updateAuthUI(user) {
+      currentUser = user;
+      const loggedIn = Boolean(user);
+
+      if (authBoxEl) authBoxEl.style.display = loggedIn ? "none" : "flex";
+      if (logoutBtnEl) logoutBtnEl.style.display = loggedIn ? "inline-flex" : "none";
+
+      if (userSummaryEl) {
+        userSummaryEl.textContent = loggedIn
+          ? `${getDisplayName(user)} (${user.email || ""})`
+          : "Chưa đăng nhập";
       }
+
+      if (inputEl) {
+        inputEl.disabled = !loggedIn;
+        inputEl.placeholder = loggedIn
+          ? "Nhập tin nhắn và nhấn Enter..."
+          : "Đăng nhập để nhập tin nhắn...";
+      }
+      if (sendBtnEl) sendBtnEl.disabled = !loggedIn;
+
+      renderMessages(messages);
     }
 
-    function saveLocalMessages(list) {
-      const trimmed = list.slice(-120);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-    }
-
-    let dbRef = null;
-
-    if (useFirebase) {
+    if (window.firebase) {
       if (!window.firebase.apps.length) {
         window.firebase.initializeApp(firebaseConfig);
       }
+
+      const auth = window.firebase.auth();
       dbRef = window.firebase.database().ref("lokey/room/messages");
+
       if (noteEl) {
-        noteEl.textContent = "Đang kết nối thời gian thực qua Firebase Realtime Database cho nhiều người cùng tham gia.";
+        noteEl.textContent = "Đã kết nối phòng chat trực tuyến. Đăng nhập Google hoặc Email/Mật khẩu để gửi tin nhắn.";
       }
       if (statusEl) {
         statusEl.textContent = "Real-time trực tuyến";
@@ -352,68 +366,87 @@
         messages = Object.values(val).sort((a, b) => (a.time || 0) - (b.time || 0));
         renderMessages(messages);
       });
-    } else {
-      messages = loadLocalMessages();
-      if (!messages.length) {
-        messages = [
-          {
-            id: "welcome-1",
-            senderId: "system",
-            author: "LoKey",
-            text: "Chào mừng vào phòng chat. Mở thêm tab chat.html để thử gửi tin nhắn trực tiếp giữa các tab.",
-            time: Date.now()
-          }
-        ];
-        saveLocalMessages(messages);
-      }
-      renderMessages(messages);
 
-      if (channel) {
-        channel.addEventListener("message", (ev) => {
-          if (ev.data && ev.data.type === "new_msg" && ev.data.payload) {
-            messages = loadLocalMessages();
-            renderMessages(messages);
+      auth.onAuthStateChanged((user) => {
+        updateAuthUI(user);
+      });
+
+      if (googleBtnEl) {
+        googleBtnEl.addEventListener("click", async () => {
+          setAuthError("");
+          try {
+            const provider = new window.firebase.auth.GoogleAuthProvider();
+            await auth.signInWithPopup(provider);
+          } catch (err) {
+            setAuthError(err.message || "Không thể đăng nhập bằng Google.");
           }
         });
       }
 
-      window.addEventListener("storage", (ev) => {
-        if (ev.key === STORAGE_KEY) {
-          messages = loadLocalMessages();
-          renderMessages(messages);
-        }
-      });
-    }
-
-    if (formEl && inputEl) {
-      formEl.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const text = inputEl.value.trim();
-        if (!text) return;
-
-        const author = (nickEl && nickEl.value.trim()) || "Khách";
-        const newMsg = {
-          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          senderId: clientId,
-          author,
-          text,
-          time: Date.now()
-        };
-
-        if (useFirebase && dbRef) {
-          dbRef.push(newMsg);
-        } else {
-          messages = [...loadLocalMessages(), newMsg];
-          saveLocalMessages(messages);
-          renderMessages(messages);
-          if (channel) {
-            channel.postMessage({ type: "new_msg", payload: newMsg });
+      if (emailFormEl) {
+        emailFormEl.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          setAuthError("");
+          const email = (emailInputEl && emailInputEl.value.trim()) || "";
+          const pass = (passInputEl && passInputEl.value) || "";
+          try {
+            await auth.signInWithEmailAndPassword(email, pass);
+          } catch (err) {
+            setAuthError(err.message || "Sai email hoặc mật khẩu.");
           }
-        }
+        });
+      }
 
-        inputEl.value = "";
-        inputEl.focus();
-      });
+      if (registerBtnEl) {
+        registerBtnEl.addEventListener("click", async () => {
+          setAuthError("");
+          const email = (emailInputEl && emailInputEl.value.trim()) || "";
+          const pass = (passInputEl && passInputEl.value) || "";
+          if (!email || pass.length < 6) {
+            setAuthError("Nhập email hợp lệ và mật khẩu ít nhất 6 ký tự để tạo tài khoản.");
+            return;
+          }
+          try {
+            await auth.createUserWithEmailAndPassword(email, pass);
+          } catch (err) {
+            setAuthError(err.message || "Không thể tạo tài khoản mới.");
+          }
+        });
+      }
+
+      if (logoutBtnEl) {
+        logoutBtnEl.addEventListener("click", async () => {
+          setAuthError("");
+          await auth.signOut();
+        });
+      }
+
+      if (formEl && inputEl) {
+        formEl.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!currentUser || !dbRef) {
+            setAuthError("Bạn cần đăng nhập trước khi gửi tin nhắn.");
+            return;
+          }
+          const text = inputEl.value.trim();
+          if (!text) return;
+
+          const newMsg = {
+            uid: currentUser.uid,
+            author: getDisplayName(currentUser),
+            text,
+            time: Date.now()
+          };
+
+          try {
+            await dbRef.push(newMsg);
+            inputEl.value = "";
+            inputEl.focus();
+          } catch (err) {
+            setAuthError(err.message || "Không gửi được tin nhắn.");
+          }
+        });
+      }
     }
   }
 })();
