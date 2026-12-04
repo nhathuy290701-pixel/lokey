@@ -54,27 +54,57 @@
     <section class="hero chat-hero">
       <span class="tag">LoKey · Realtime Room</span>
       <h1>Phòng chat chung</h1>
-      <p id="chatModeNote">Đang kết nối thời gian thực qua Firebase Realtime Database cho nhiều người cùng tham gia.</p>
+      <p id="chatModeNote">Đăng nhập bằng Google (Gmail) hoặc tài khoản Email &amp; Mật khẩu để tham gia trò chuyện trực tiếp.</p>
     </section>
 
     <section class="chat-panel" aria-label="Khung trò chuyện thời gian thực">
       <div class="chat-topbar">
-        <div class="chat-user-field">
-          <label for="chatNickname" class="sr-only">Tên hiển thị</label>
+        <div class="chat-user-info" id="chatUserSummary">Chưa đăng nhập</div>
+        <div class="chat-actions-row">
+          <button type="button" class="btn-ghost chat-mini-btn" id="logoutBtn" style="display: none;">Đăng xuất</button>
+          <div class="chat-status">
+            <span class="brand-dots mini-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span id="chatOnlineStatus">Trực tuyến</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-auth-box" id="chatAuthBox">
+        <p class="chat-auth-title">Xác thực trước khi gửi tin nhắn</p>
+
+        <button type="button" class="btn-primary chat-google-btn" id="googleLoginBtn">
+          Tiếp tục với Google (Gmail)
+        </button>
+
+        <div class="chat-divider"><span>hoặc dùng tài khoản &amp; mật khẩu</span></div>
+
+        <form class="chat-cred-form" id="emailAuthForm">
           <input
-            type="text"
-            id="chatNickname"
-            class="chat-input name-input"
-            maxlength="24"
-            placeholder="Tên của bạn..."
+            type="email"
+            id="authEmail"
+            class="chat-input cred-input"
+            placeholder="Email (ví dụ: ban@gmail.com)"
+            autocomplete="email"
+            required
           />
-        </div>
-        <div class="chat-status">
-          <span class="brand-dots mini-dots" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-          <span id="chatOnlineStatus">Trực tuyến</span>
-        </div>
+          <input
+            type="password"
+            id="authPassword"
+            class="chat-input cred-input"
+            placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+            minlength="6"
+            autocomplete="current-password"
+            required
+          />
+          <div class="chat-cred-btns">
+            <button type="submit" class="btn-primary chat-mini-btn" id="loginEmailBtn">Đăng nhập</button>
+            <button type="button" class="btn-ghost chat-mini-btn" id="registerEmailBtn">Tạo tài khoản</button>
+          </div>
+        </form>
+
+        <p class="chat-auth-error" id="chatAuthError" role="alert"></p>
       </div>
 
       <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
@@ -86,11 +116,12 @@
           id="chatMessageInput"
           class="chat-input msg-input"
           maxlength="500"
-          placeholder="Nhập tin nhắn và nhấn Enter..."
+          placeholder="Đăng nhập để nhập tin nhắn..."
           autocomplete="off"
+          disabled
           required
         />
-        <button type="submit" class="btn-primary chat-send-btn">Gửi</button>
+        <button type="submit" class="btn-primary chat-send-btn" id="chatSendBtn" disabled>Gửi</button>
       </form>
     </section>
   </main>
@@ -100,6 +131,7 @@
   </footer>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="spatial-motion.js"></script>
 </body>
