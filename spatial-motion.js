@@ -267,6 +267,81 @@
     const logoutBtnEl = document.getElementById("logoutBtn");
     const errorEl = document.getElementById("chatAuthError");
 
+    const emojiToggleEl = document.getElementById("chatEmojiToggle");
+    const emojiPickerEl = document.getElementById("chatEmojiPicker");
+    const emojiTabsEl = document.getElementById("chatEmojiTabs");
+    const emojiGridEl = document.getElementById("chatEmojiGrid");
+
+    const EMOJI_GROUPS = [
+      {
+        id: "smileys",
+        label: "😀 Biểu cảm",
+        icons: [
+          "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂",
+          "🙂", "🙃", "😉", "😊", "😇", "🥰", "😍", "🤩",
+          "😘", "😗", "😋", "😛", "😜", "🤪", "😝", "🤑",
+          "🤗", "🤭", "🤫", "🤔", "🫡", "🤐", "🤨", "😐",
+          "😑", "😶", "😏", "😒", "🙄", "😬", "😌", "😔",
+          "😪", "🤤", "😴", "😷", "🤒", "🤕", "🤢", "🤮",
+          "🤧", "🥵", "🥶", "🥴", "😵", "🤯", "🤠", "🥳",
+          "🥸", "😎", "🤓", "🧐", "😕", "😟", "🙁", "😮",
+          "😯", "😲", "😳", "🥺", "🥹", "😦", "😧", "😨",
+          "😰", "😥", "😢", "😭", "😱", "😖", "😣", "😞",
+          "😓", "😩", "😫", "🥱", "😤", "😡", "😠", "🤬"
+        ]
+      },
+      {
+        id: "gestures",
+        label: "👍 Cử chỉ & Tim",
+        icons: [
+          "👍", "👎", "👌", "🤌", "🤏", "✌️", "🤞", "🫰",
+          "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️",
+          "👋", "🤚", "🖐️", "✋", "🖖", "🫱", "🫲", "👏",
+          "🙌", "🫶", "👐", "🤲", "🤝", "🙏", "✍️", "💪",
+          "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍",
+          "🤎", "💔", "❤️‍🔥", "💕", "💞", "💓", "💗", "💖",
+          "💘", "💝", "💯", "💢", "💥", "💫", "💦", "💨"
+        ]
+      },
+      {
+        id: "space",
+        label: "🌌 Vũ trụ & Tech",
+        icons: [
+          "🚀", "🛸", "🛰️", "🌌", "🪐", "🌍", "🌎", "🌏",
+          "🌕", "🌖", "🌗", "🌘", "🌑", "🌒", "🌓", "🌔",
+          "🌙", "⭐", "🌟", "✨", "⚡", "☄️", "🔥", "🌈",
+          "💻", "🖥️", "⌨️", "🖱️", "📱", "📲", "💾", "💿",
+          "🔌", "🔋", "📡", "🤖", "👾", "🎮", "🕹️", "🎧",
+          "📷", "🎥", "🔬", "🔭", "⚙️", "🛠️", "🔧", "🧪"
+        ]
+      },
+      {
+        id: "life",
+        label: "☕ Đời sống & Vui",
+        icons: [
+          "☕", "🍵", "🧋", "🥤", "🍺", "🍻", "🥂", "🍷",
+          "🍕", "🍔", "🍟", "🌭", "🍿", "🍜", "🍣", "🍱",
+          "🍩", "🍪", "🎂", "🍰", "🍫", "🍬", "🍉", "🍓",
+          "🎵", "🎶", "🎸", "🎹", "🎤", "🎬", "🎨", "📚",
+          "✏️", "📌", "📎", "💡", "🔔", "📣", "🏆", "🥇",
+          "🎯", "🎲", "♟️", "⚽", "🏀", "🏎️", "✈️", "🏝️"
+        ]
+      },
+      {
+        id: "symbols",
+        label: "✅ Ký hiệu",
+        icons: [
+          "✅", "❌", "⭕", "❗", "❓", "‼️", "⁉️", "⚠️",
+          "🚫", "⛔", "♻️", "✳️", "❇️", "💠", "🔷", "🔶",
+          "🔹", "🔸", "🔺", "🔻", "▪️", "▫️", "◾", "◽",
+          "▶️", "⏸️", "⏹️", "⏩", "⏪", "🔁", "🔀", "🔄",
+          "⬆️", "⬇️", "⬅️", "➡️", "↗️", "↘️", "↙️", "↖️"
+        ]
+      }
+    ];
+
+    let activeEmojiGroupId = EMOJI_GROUPS[0].id;
+
     const firebaseConfig = {
       apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
       authDomain: "lokey-chat.firebaseapp.com",
@@ -300,6 +375,55 @@
 
     function setAuthError(msg) {
       if (errorEl) errorEl.textContent = msg || "";
+    }
+
+    function renderEmojiGroup(groupId) {
+      activeEmojiGroupId = groupId;
+      const group = EMOJI_GROUPS.find((g) => g.id === groupId) || EMOJI_GROUPS[0];
+      const isDisabled = !currentUser;
+
+      if (emojiTabsEl) {
+        emojiTabsEl.innerHTML = EMOJI_GROUPS.map(
+          (g) => `
+            <button
+              type="button"
+              class="emoji-tab-btn${g.id === group.id ? " is-active" : ""}"
+              data-group="${g.id}"
+              ${isDisabled ? "disabled" : ""}
+            >${g.label}</button>
+          `
+        ).join("");
+      }
+
+      if (emojiGridEl) {
+        emojiGridEl.innerHTML = group.icons
+          .map(
+            (icon) =>
+              `<button type="button" class="emoji-item-btn" data-icon="${icon}" title="Chèn ${icon}" ${
+                isDisabled ? "disabled" : ""
+              }>${icon}</button>`
+          )
+          .join("");
+        emojiGridEl.scrollTop = 0;
+      }
+    }
+
+    function setEmojiDisabled(disabled) {
+      if (emojiToggleEl) emojiToggleEl.disabled = disabled;
+      if (emojiTabsEl) {
+        emojiTabsEl.querySelectorAll(".emoji-tab-btn").forEach((btn) => {
+          btn.disabled = disabled;
+        });
+      }
+      if (emojiGridEl) {
+        emojiGridEl.querySelectorAll(".emoji-item-btn").forEach((btn) => {
+          btn.disabled = disabled;
+        });
+      }
+      if (disabled && emojiPickerEl) {
+        emojiPickerEl.hidden = true;
+        if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
+      }
     }
 
     function renderMessages(list) {
@@ -343,7 +467,49 @@
       }
       if (sendBtnEl) sendBtnEl.disabled = !loggedIn;
 
+      setEmojiDisabled(!loggedIn);
+      renderEmojiGroup(activeEmojiGroupId);
       renderMessages(messages);
+    }
+
+    renderEmojiGroup(activeEmojiGroupId);
+    setEmojiDisabled(true);
+
+    if (emojiToggleEl && emojiPickerEl) {
+      emojiToggleEl.addEventListener("click", () => {
+        if (!currentUser || emojiToggleEl.disabled) return;
+        const willOpen = emojiPickerEl.hidden;
+        emojiPickerEl.hidden = !willOpen;
+        emojiToggleEl.setAttribute("aria-expanded", String(willOpen));
+      });
+    }
+
+    if (emojiTabsEl) {
+      emojiTabsEl.addEventListener("click", (e) => {
+        const tabBtn = e.target.closest(".emoji-tab-btn");
+        if (!tabBtn || tabBtn.disabled) return;
+        renderEmojiGroup(tabBtn.dataset.group);
+      });
+    }
+
+    if (emojiGridEl) {
+      emojiGridEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".emoji-item-btn");
+        if (!btn || btn.disabled || !inputEl) return;
+
+        const icon = btn.dataset.icon || "";
+        const maxLen = Number(inputEl.maxLength) || 500;
+        const currentVal = inputEl.value;
+        if (currentVal.length + icon.length > maxLen) return;
+
+        const start = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : currentVal.length;
+        const end = typeof inputEl.selectionEnd === "number" ? inputEl.selectionEnd : currentVal.length;
+
+        inputEl.value = currentVal.slice(0, start) + icon + currentVal.slice(end);
+        const nextPos = start + icon.length;
+        inputEl.focus();
+        inputEl.setSelectionRange(nextPos, nextPos);
+      });
     }
 
     if (window.firebase) {
@@ -441,6 +607,10 @@
           try {
             await dbRef.push(newMsg);
             inputEl.value = "";
+            if (emojiPickerEl) {
+              emojiPickerEl.hidden = true;
+              if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
+            }
             inputEl.focus();
           } catch (err) {
             setAuthError(err.message || "Không gửi được tin nhắn.");
