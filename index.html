@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoKey — Trang chủ</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="home">
+  <div class="space-bg" aria-hidden="true">
+    <span class="nebula neb-1"></span>
+    <span class="nebula neb-2"></span>
+    <span class="nebula neb-3"></span>
+    <span class="starfield"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+        <span class="brand-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">LoKey</span>
+      </a>
+
+      <div class="nav-right">
+        <nav aria-label="Điều hướng chính">
+          <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+          <a href="trick.html" class="nav-link" data-nav="trick">Trick</a>
+          <a href="posts.html" class="nav-link" data-nav="posts">Post</a>
+          <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
+        </nav>
+
+        <button
+          type="button"
+          class="theme-switch"
+          id="themeToggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+          title="Chuyển chế độ Tối / Sáng"
+        >
+          <span class="switch-track">
+            <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
+            <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
+            <span class="switch-thumb"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero home-hero">
+      <span class="tag">LoKey · Space Glass</span>
+      <h1>Không gian tối giản cho Trick, Post và Chat</h1>
+      <p>Ghi chép gọn nhẹ, mẹo thao tác nhanh và không gian trò chuyện trực tiếp. Chọn bài viết để đọc ngay hoặc mở từng khu vực bên dưới.</p>
+      <div class="hero-actions">
+        <a href="posts.html" class="btn-primary">Mở trang Post <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="section-block" aria-label="Bài viết mới">
+      <h2 class="section-label">Bài viết mới</h2>
+      <div class="post-grid" id="homeRecentGrid" data-source="home"></div>
+    </section>
+
+    <section class="section-block" aria-label="Khu vực chính">
+      <h2 class="section-label">Khu vực</h2>
+      <div class="category-grid" id="categoryGrid">
+        <a href="trick.html" class="post-card cat-card">
+          <h3 class="post-title">Trick</h3>
+          <p class="post-summary">Các mẹo nhỏ, phím tắt, cấu hình nhanh và thủ thuật tối ưu quy trình làm việc.</p>
+          <div class="card-meta">
+            <span class="category-tag">Mẹo &amp; Thủ thuật</span>
+            <span class="dot">·</span>
+            <span class="date">Trang Trick</span>
+          </div>
+        </a>
+
+        <a href="posts.html" class="post-card cat-card">
+          <h3 class="post-title">Post</h3>
+          <p class="post-summary">Toàn bộ bài viết dài, chia sẻ chi tiết và ghi chép chuyên sâu của LoKey.</p>
+          <div class="card-meta">
+            <span class="category-tag">Bài viết</span>
+            <span class="dot">·</span>
+            <span class="date">Trang Post</span>
+          </div>
+        </a>
+
+        <a href="chat.html" class="post-card cat-card">
+          <h3 class="post-title">Chat</h3>
+          <p class="post-summary">Phòng trò chuyện thời gian thực để nhiều người cùng trao đổi nhanh trong không gian chung.</p>
+          <div class="card-meta">
+            <span class="category-tag">Thời gian thực</span>
+            <span class="dot">·</span>
+            <span class="date">Phòng chung</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
+  </footer>
+
+  <script src="spatial-motion.js"></script>
+</body>
+</html>

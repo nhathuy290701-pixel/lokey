@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết bài viết — LoKey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="post">
+  <div class="space-bg" aria-hidden="true">
+    <span class="nebula neb-1"></span>
+    <span class="nebula neb-2"></span>
+    <span class="nebula neb-3"></span>
+    <span class="starfield"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+        <span class="brand-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">LoKey</span>
+      </a>
+
+      <div class="nav-right">
+        <nav aria-label="Điều hướng chính">
+          <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+          <a href="trick.html" class="nav-link" data-nav="trick">Trick</a>
+          <a href="posts.html" class="nav-link" data-nav="posts">Post</a>
+          <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
+        </nav>
+
+        <button
+          type="button"
+          class="theme-switch"
+          id="themeToggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+          title="Chuyển chế độ Tối / Sáng"
+        >
+          <span class="switch-track">
+            <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
+            <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
+            <span class="switch-thumb"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="article-sheet" id="articleView">
+      <h1 class="article-title" id="articleTitle">Đang tải bài viết...</h1>
+      <div class="article-meta">
+        <span class="category-tag" id="articleCat">Post</span>
+        <span class="dot">·</span>
+        <time class="date" id="articleDate">03/12/2026</time>
+      </div>
+      <div class="article-body" id="articleBody"></div>
+      <div class="article-nav">
+        <a href="posts.html" class="btn-ghost">← Quay lại danh sách bài viết</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
+  </footer>
+
+  <script src="spatial-motion.js"></script>
+</body>
+</html>

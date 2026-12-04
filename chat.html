@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat — LoKey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="chat">
+  <div class="space-bg" aria-hidden="true">
+    <span class="nebula neb-1"></span>
+    <span class="nebula neb-2"></span>
+    <span class="nebula neb-3"></span>
+    <span class="starfield"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+        <span class="brand-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">LoKey</span>
+      </a>
+
+      <div class="nav-right">
+        <nav aria-label="Điều hướng chính">
+          <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+          <a href="trick.html" class="nav-link" data-nav="trick">Trick</a>
+          <a href="posts.html" class="nav-link" data-nav="posts">Post</a>
+          <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
+        </nav>
+
+        <button
+          type="button"
+          class="theme-switch"
+          id="themeToggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+          title="Chuyển chế độ Tối / Sáng"
+        >
+          <span class="switch-track">
+            <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
+            <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
+            <span class="switch-thumb"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero chat-hero">
+      <span class="tag">LoKey · Realtime Room</span>
+      <h1>Phòng chat chung</h1>
+      <p id="chatModeNote">Đang kết nối thời gian thực qua Firebase Realtime Database cho nhiều người cùng tham gia.</p>
+    </section>
+
+    <section class="chat-panel" aria-label="Khung trò chuyện thời gian thực">
+      <div class="chat-topbar">
+        <div class="chat-user-field">
+          <label for="chatNickname" class="sr-only">Tên hiển thị</label>
+          <input
+            type="text"
+            id="chatNickname"
+            class="chat-input name-input"
+            maxlength="24"
+            placeholder="Tên của bạn..."
+          />
+        </div>
+        <div class="chat-status">
+          <span class="brand-dots mini-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span id="chatOnlineStatus">Trực tuyến</span>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+
+      <form class="chat-form" id="chatForm">
+        <label for="chatMessageInput" class="sr-only">Nội dung tin nhắn</label>
+        <input
+          type="text"
+          id="chatMessageInput"
+          class="chat-input msg-input"
+          maxlength="500"
+          placeholder="Nhập tin nhắn và nhấn Enter..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-primary chat-send-btn">Gửi</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="spatial-motion.js"></script>
+</body>
+</html>
