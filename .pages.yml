@@ -12,7 +12,7 @@ content:
       fields: [title, kind, date]
     fields:
       - name: id
-        label: ID bài viết (ví dụ: 1, 2, 3, 4)
+        label: ID bài viết (ví dụ 1, 2, 3, 4)
         type: string
         required: true
       - name: title
@@ -23,21 +23,23 @@ content:
         label: Hiện ở trang nào
         type: select
         options:
-          values: [post, trick]
+          values:
+            - post
+            - trick
         default: post
       - name: category
-        label: Nhãn phụ (ví dụ: Post, Trick, AI & 3D)
+        label: Nhãn phụ (ví dụ Post, Trick)
         type: string
         default: Post
       - name: date
         label: Ngày đăng (DD/MM/YYYY)
         type: string
-        default: "04/12/2026"
+        default: 04/12/2026
       - name: summary
         label: Tóm tắt ngắn
-        type: text
+        type: string
         required: true
       - name: paragraphs
-        label: Nội dung bài viết
-        type: rich-text
+        label: Nội dung bài viết (hỗ trợ thẻ <p>...</p> hoặc đoạn văn)
+        type: string
         required: true
