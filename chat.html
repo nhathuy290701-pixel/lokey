@@ -109,7 +109,23 @@
 
       <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
 
+      <div class="chat-emoji-picker" id="chatEmojiPicker" role="region" aria-label="Chọn icon nhanh" hidden>
+        <div class="emoji-tabs" id="chatEmojiTabs" role="tablist" aria-label="Nhóm icon"></div>
+        <div class="emoji-grid" id="chatEmojiGrid"></div>
+      </div>
+
       <form class="chat-form" id="chatForm">
+        <button
+          type="button"
+          class="btn-ghost chat-emoji-toggle"
+          id="chatEmojiToggle"
+          aria-expanded="false"
+          aria-label="Chèn icon có sẵn"
+          title="Chèn icon"
+          disabled
+        >
+          ✨ Icon
+        </button>
         <label for="chatMessageInput" class="sr-only">Nội dung tin nhắn</label>
         <input
           type="text"
