@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập — LoKey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="login">
+  <div class="space-bg" aria-hidden="true">
+    <span class="nebula neb-1"></span>
+    <span class="nebula neb-2"></span>
+    <span class="nebula neb-3"></span>
+    <span class="starfield"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+        <span class="brand-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-text">LoKey</span>
+      </a>
+
+      <div class="nav-right">
+        <nav aria-label="Điều hướng chính">
+          <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
+          <a href="trick.html" class="nav-link" data-nav="trick">Trick</a>
+          <a href="posts.html" class="nav-link" data-nav="posts">Post</a>
+          <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
+        </nav>
+
+        <div class="header-auth-slot" id="headerAuthSlot">
+          <a href="login.html" class="header-login-btn is-active" id="headerLoginBtn">Đăng nhập</a>
+        </div>
+
+        <button
+          type="button"
+          class="theme-switch"
+          id="themeToggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+          title="Chuyển chế độ Tối / Sáng"
+        >
+          <span class="switch-track">
+            <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
+            <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
+            <span class="switch-thumb"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container auth-page-wrap">
+    <section class="auth-glass-card" aria-labelledby="authCardHeading">
+      <div class="auth-card-top">
+        <span class="tag">LOKEY · ACCOUNT</span>
+        <h1 id="authCardHeading">Không gian thành viên</h1>
+        <p class="auth-card-sub">Một tài khoản duy nhất để thả cảm xúc trên Feed và trò chuyện trực tiếp.</p>
+      </div>
+
+      <div class="auth-mode-tabs" role="tablist" aria-label="Chọn chế độ tài khoản">
+        <button type="button" class="auth-tab-btn is-active" id="tabLoginMode" role="tab" aria-selected="true">
+          Đăng nhập
+        </button>
+        <button type="button" class="auth-tab-btn" id="tabRegisterMode" role="tab" aria-selected="false">
+          Đăng ký mới
+        </button>
+      </div>
+
+      <button type="button" class="btn-ghost auth-google-full" id="authGoogleBtn">
+        <span>Tiếp tục nhanh với Google</span>
+      </button>
+
+      <div class="chat-divider"><span>hoặc dùng Email</span></div>
+
+      <form class="auth-main-form" id="authMainForm">
+        <label class="auth-field" id="authNameField" hidden>
+          <span>Tên hiển thị</span>
+          <input
+            type="text"
+            class="chat-input"
+            id="authDisplayNameInput"
+            maxlength="32"
+            placeholder="Ví dụ: Huy Nguyễn"
+            autocomplete="nickname"
+          />
+        </label>
+
+        <label class="auth-field">
+          <span>Email</span>
+          <input
+            type="email"
+            class="chat-input"
+            id="authEmailInput"
+            placeholder="tenban@email.com"
+            required
+            autocomplete="email"
+          />
+        </label>
+
+        <label class="auth-field">
+          <span>Mật khẩu</span>
+          <input
+            type="password"
+            class="chat-input"
+            id="authPassInput"
+            placeholder="Ít nhất 6 ký tự"
+            minlength="6"
+            required
+            autocomplete="current-password"
+          />
+        </label>
+
+        <div class="auth-feedback" id="authFeedback" role="alert"></div>
+
+        <button type="submit" class="btn-primary auth-submit-btn" id="authSubmitBtn">
+          Đăng nhập ngay
+        </button>
+      </form>
+
+      <div class="auth-already-box" id="authAlreadyBox" hidden>
+        <p class="auth-already-text" id="authAlreadyText"></p>
+        <div class="auth-already-actions">
+          <a href="index.html" class="btn-primary" id="authBackHomeBtn">Về trang trước →</a>
+          <button type="button" class="btn-ghost" id="authPageLogoutBtn">Đăng xuất</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="spatial-motion.js"></script>
+</body>
+</html>
