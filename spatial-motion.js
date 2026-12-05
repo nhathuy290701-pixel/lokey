@@ -1,4 +1,210 @@
 (() => {
+  /* 0. Danh sách Menu mặc định dùng chung toàn site */
+  const DEFAULT_NAV_ITEMS = [
+    { href: "index.html", nav: "home", label: "Trang chủ", showInNav: true },
+    { href: "trick.html", nav: "trick", label: "Trick", showInNav: true },
+    { href: "posts.html", nav: "posts", label: "Post", showInNav: true },
+    { href: "chat.html", nav: "chat", label: "Chat", showInNav: true }
+  ];
+
+  const page = document.body.dataset.page || "home";
+  const urlParams = new URLSearchParams(window.location.search);
+  const currentSlug = (urlParams.get("slug") || "").trim();
+
+  /* Cấu hình Firebase dùng chung cho toàn site */
+  const firebaseConfig = {
+    apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
+    authDomain: "lokey-chat.firebaseapp.com",
+    databaseURL: "https://lokey-chat-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "lokey-chat",
+    storageBucket: "lokey-chat.firebasestorage.app",
+    messagingSenderId: "547725981640",
+    appId: "1:547725981640:web:371f9064778af0633db2fd",
+    measurementId: "G-W8WSRDJE74"
+  };
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str || "";
+    return div.innerHTML;
+  }
+
+  function sanitizeSlug(raw) {
+    return String(raw || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9-_]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  /* Tự động chèn nền vũ trụ nếu trang chưa có */
+  if (!document.querySelector(".space-bg")) {
+    const spaceBg = document.createElement("div");
+    spaceBg.className = "space-bg";
+    spaceBg.setAttribute("aria-hidden", "true");
+    spaceBg.innerHTML = `
+      <span class="nebula neb-1"></span>
+      <span class="nebula neb-2"></span>
+      <span class="nebula neb-3"></span>
+      <span class="starfield"></span>
+    `;
+    document.body.prepend(spaceBg);
+  }
+
+  /* Tự động dựng Header chuẩn nếu trang dùng <div id="appHeader"></div> */
+  const headerMount = document.getElementById("appHeader");
+  if (headerMount && !document.querySelector(".site-header")) {
+    headerMount.outerHTML = `
+      <header class="site-header">
+        <div class="container nav-bar">
+          <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+            <span class="brand-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span class="brand-text">LoKey</span>
+          </a>
+
+          <div class="nav-right">
+            <nav aria-label="Điều hướng chính" id="siteMainNav"></nav>
+
+            <div class="header-auth-slot" id="headerAuthSlot">
+              <a href="login.html" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
+            </div>
+
+            <button
+              type="button"
+              class="theme-switch"
+              id="themeToggle"
+              role="switch"
+              aria-checked="false"
+              aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+              title="Chuyển chế độ Tối / Sáng"
+            >
+              <span class="switch-track">
+                <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
+                <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
+                <span class="switch-thumb"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+  }
+
+  /* Tự động dựng Footer chuẩn nếu trang dùng <div id="appFooter"></div> */
+  const footerMount = document.getElementById("appFooter");
+  if (footerMount && !document.querySelector(".site-footer")) {
+    footerMount.outerHTML = `
+      <footer class="site-footer">
+        <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
+      </footer>
+    `;
+  }
+
+  /* Render thanh điều hướng & nổi bật mục đang chọn */
+  function renderNavLinks(dynamicPagesMap = {}) {
+    let navContainer = document.getElementById("siteMainNav");
+    if (!navContainer) {
+      navContainer = document.querySelector(".site-header nav");
+    }
+    if (!navContainer) return;
+
+    const dynItems = Object.entries(dynamicPagesMap || {})
+      .map(([key, val]) => {
+        if (!val || typeof val !== "object") return null;
+        const slug = sanitizeSlug(val.slug || key);
+        if (!slug) return null;
+        if (val.showInNav === false) return null;
+        const label = String(val.label || val.title || slug).trim();
+        const order = Number.isFinite(Number(val.order)) ? Number(val.order) : 100;
+        return {
+          href: `page.html?slug=${encodeURIComponent(slug)}`,
+          nav: `slug:${slug}`,
+          label,
+          order
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.order - b.order);
+
+    const baseItems = DEFAULT_NAV_ITEMS.filter((it) => it.showInNav !== false);
+    const merged = [...baseItems, ...dynItems];
+
+    navContainer.innerHTML = merged
+      .map((item) => {
+        const isActive =
+          page === "dynamic-page"
+            ? item.nav === `slug:${sanitizeSlug(currentSlug)}`
+            : page !== "post" && page !== "login" && item.nav === page;
+        return `<a href="${item.href}" class="nav-link${isActive ? " active" : ""}" data-nav="${escapeHtml(
+          item.nav
+        )}">${escapeHtml(item.label)}</a>`;
+      })
+      .join("");
+  }
+
+  renderNavLinks({});
+
+  /* Tự động nạp Firebase SDK (App + Auth + Database) */
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Không tải được ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureFirebaseReady() {
+    if (!window.firebase) {
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+    }
+    if (!window.firebase.auth) {
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
+    }
+    if (!window.firebase.database) {
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");
+    }
+    if (!window.firebase.apps.length) {
+      window.firebase.initializeApp(firebaseConfig);
+    }
+    return window.firebase.app();
+  }
+
+  function getFirebaseApp() {
+    if (!window.firebase || !window.firebase.apps.length) return null;
+    return window.firebase.app();
+  }
+
+  function getDisplayName(user) {
+    if (!user) return "";
+    if (user.displayName && user.displayName.trim()) {
+      return user.displayName.trim().slice(0, 32);
+    }
+    if (user.email) {
+      return user.email.split("@")[0].slice(0, 32);
+    }
+    return "Thành viên";
+  }
+
+  function getCurrentRelativeReturnUrl() {
+    const file = window.location.pathname.split("/").pop() || "index.html";
+    return `${file}${window.location.search || ""}`;
+  }
+
+  function buildLoginUrl() {
+    const ret = getCurrentRelativeReturnUrl();
+    if (ret.startsWith("login.html")) return "login.html";
+    return `login.html?redirect=${encodeURIComponent(ret)}`;
+  }
+
   /* 1. Đổi chế độ Tối vũ trụ <-> Sáng sương lam + lưu lựa chọn */
   const toggleBtn = document.getElementById("themeToggle");
   const root = document.documentElement;
@@ -27,67 +233,7 @@
     });
   }
 
-  /* 2. Nổi bật mục đang chọn trên Header */
-  const page = document.body.dataset.page || "home";
-  const navLinks = Array.from(document.querySelectorAll(".nav-link"));
-
-  if (page === "post" || page === "login") {
-    navLinks.forEach((link) => link.classList.remove("active"));
-  } else {
-    navLinks.forEach((link) => {
-      link.classList.toggle("active", link.dataset.nav === page);
-    });
-  }
-
-  /* Cấu hình Firebase dùng chung cho toàn site */
-  const firebaseConfig = {
-    apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
-    authDomain: "lokey-chat.firebaseapp.com",
-    databaseURL: "https://lokey-chat-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "lokey-chat",
-    storageBucket: "lokey-chat.firebasestorage.app",
-    messagingSenderId: "547725981640",
-    appId: "1:547725981640:web:371f9064778af0633db2fd",
-    measurementId: "G-W8WSRDJE74"
-  };
-
-  function getFirebaseApp() {
-    if (!window.firebase) return null;
-    if (!window.firebase.apps.length) {
-      window.firebase.initializeApp(firebaseConfig);
-    }
-    return window.firebase.app();
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str || "";
-    return div.innerHTML;
-  }
-
-  function getDisplayName(user) {
-    if (!user) return "";
-    if (user.displayName && user.displayName.trim()) {
-      return user.displayName.trim().slice(0, 32);
-    }
-    if (user.email) {
-      return user.email.split("@")[0].slice(0, 32);
-    }
-    return "Thành viên";
-  }
-
-  function getCurrentRelativeReturnUrl() {
-    const file = window.location.pathname.split("/").pop() || "index.html";
-    return `${file}${window.location.search || ""}`;
-  }
-
-  function buildLoginUrl() {
-    const ret = getCurrentRelativeReturnUrl();
-    if (ret.startsWith("login.html")) return "login.html";
-    return `login.html?redirect=${encodeURIComponent(ret)}`;
-  }
-
-  /* 3. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
+  /* 2. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
   function createLoginPromptModal() {
     const backdrop = document.createElement("div");
     backdrop.className = "lokey-modal-backdrop";
@@ -149,7 +295,7 @@
 
   const loginModal = createLoginPromptModal();
 
-  /* 4. Tự động tạo & cập nhật nút Login / Tài khoản ở góc phải thanh menu trên MỌI trang */
+  /* 3. Nút Login / Tài khoản trên Header mọi trang */
   function ensureHeaderAuthSlot() {
     let slot = document.getElementById("headerAuthSlot");
     if (!slot) {
@@ -210,16 +356,77 @@
 
   renderHeaderAuth(null);
 
-  const fbApp = getFirebaseApp();
-  if (fbApp && window.firebase.auth) {
-    window.firebase.auth().onAuthStateChanged((user) => {
-      globalUser = user;
-      renderHeaderAuth(user);
-      authListeners.forEach((fn) => fn(user));
-    });
+  /* Render nội dung cho trang động page.html?slug=... */
+  function renderDynamicPageContent(pagesMap = {}) {
+    if (page !== "dynamic-page") return;
+    const titleEl = document.getElementById("dynPageTitle");
+    const subEl = document.getElementById("dynPageSubtitle");
+    const tagEl = document.getElementById("dynPageTag");
+    const bodyEl = document.getElementById("dynPageBody");
+
+    const cleanSlug = sanitizeSlug(currentSlug);
+    const matchedKey = Object.keys(pagesMap || {}).find(
+      (k) => sanitizeSlug((pagesMap[k] && pagesMap[k].slug) || k) === cleanSlug
+    );
+    const pageData = matchedKey ? pagesMap[matchedKey] : null;
+
+    if (!pageData) {
+      if (titleEl) titleEl.textContent = "Không tìm thấy trang";
+      if (subEl) subEl.textContent = "Trang này chưa được cấu hình trên Firebase hoặc đã bị xóa.";
+      if (bodyEl) bodyEl.innerHTML = `<p><a href="index.html" class="back-link">← Quay về trang chủ</a></p>`;
+      return;
+    }
+
+    const title = pageData.title || pageData.label || cleanSlug;
+    document.title = `${title} — LoKey`;
+    if (tagEl) tagEl.textContent = pageData.tag || `LOKEY · ${String(cleanSlug).toUpperCase()}`;
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = pageData.subtitle || "";
+
+    if (bodyEl) {
+      if (Array.isArray(pageData.paragraphs)) {
+        bodyEl.innerHTML = pageData.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      } else if (typeof pageData.content === "string" && pageData.content.trim()) {
+        bodyEl.innerHTML = pageData.content
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((p) => `<p>${escapeHtml(p)}</p>`)
+          .join("");
+      } else {
+        bodyEl.innerHTML = "";
+      }
+    }
   }
 
-  /* 5. Trang đăng nhập / đăng ký riêng (login.html) */
+  const firebaseReadyPromise = ensureFirebaseReady()
+    .then((app) => {
+      if (app && window.firebase.auth) {
+        window.firebase.auth().onAuthStateChanged((user) => {
+          globalUser = user;
+          renderHeaderAuth(user);
+          authListeners.forEach((fn) => fn(user));
+        });
+      }
+      if (app && window.firebase.database) {
+        window.firebase
+          .database()
+          .ref("lokey/site_content/pages")
+          .on("value", (snap) => {
+            const pagesVal = snap.val() || {};
+            renderNavLinks(pagesVal);
+            renderDynamicPageContent(pagesVal);
+          });
+      }
+      return app;
+    })
+    .catch((err) => {
+      console.error("Lỗi khởi tạo Firebase:", err);
+      renderDynamicPageContent({});
+      return null;
+    });
+
+  /* 4. Trang đăng nhập / đăng ký riêng (login.html) */
   if (page === "login") {
     const tabLoginBtn = document.getElementById("tabLoginMode");
     const tabRegisterBtn = document.getElementById("tabRegisterMode");
@@ -290,7 +497,8 @@
 
     if (pageLogoutBtn) {
       pageLogoutBtn.addEventListener("click", async () => {
-        if (fbApp && window.firebase.auth) {
+        const app = await firebaseReadyPromise;
+        if (app && window.firebase.auth) {
           await window.firebase.auth().signOut();
           setFeedback("Đã đăng xuất.", true);
         }
@@ -299,7 +507,8 @@
 
     if (googleBtn) {
       googleBtn.addEventListener("click", async () => {
-        if (!fbApp || !window.firebase.auth) return;
+        const app = await firebaseReadyPromise;
+        if (!app || !window.firebase.auth) return;
         setFeedback("");
         try {
           const provider = new window.firebase.auth.GoogleAuthProvider();
@@ -317,7 +526,8 @@
     if (mainForm) {
       mainForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!fbApp || !window.firebase.auth) return;
+        const app = await firebaseReadyPromise;
+        if (!app || !window.firebase.auth) return;
         setFeedback("");
 
         const email = (emailInput && emailInput.value.trim()) || "";
@@ -346,7 +556,7 @@
     }
   }
 
-  /* 6. Hộp Feed chìm trên Trang chủ + thả cảm xúc (bấm khi chưa login -> hiện Modal) */
+  /* 5. Hộp Feed chìm trên Trang chủ + thả cảm xúc */
   if (page === "home") {
     const feedDateEl = document.getElementById("homeFeedDate");
     const feedContentEl = document.getElementById("homeFeedContent");
@@ -394,14 +604,15 @@
       renderReactionStats(latestReactionsMap);
     });
 
-    function bindFeedReactions(feedId) {
+    async function bindFeedReactions(feedId) {
       if (activeReactionRef && activeReactionListener) {
         activeReactionRef.off("value", activeReactionListener);
       }
 
       renderReactionStats({});
 
-      if (!fbApp || !window.firebase.database) return;
+      const app = await firebaseReadyPromise;
+      if (!app || !window.firebase.database) return;
 
       activeReactionRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
       activeReactionListener = (snap) => {
@@ -463,7 +674,8 @@
         }
 
         const currentItem = feedItems[currentFeedIdx] || feedItems[0];
-        if (!currentItem || !fbApp || !window.firebase.database) return;
+        const app = await firebaseReadyPromise;
+        if (!currentItem || !app || !window.firebase.database) return;
 
         isReacting = true;
         const userReactRef = window.firebase
@@ -508,7 +720,7 @@
     })();
   }
 
-  /* 7. Nạp danh sách bài viết từ data/posts/ */
+  /* 6. Nạp danh sách bài viết từ data/posts/ */
   const POST_IDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
   function parseDateVN(dateStr) {
@@ -559,7 +771,7 @@
     `;
   }
 
-  /* 8. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
+  /* 7. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
   function attachSpatialEffects(grids) {
     if (!grids.length) return;
 
@@ -711,7 +923,7 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 9. Phòng chat thời gian thực (bấm vào khung chat khi chưa login -> hiện Modal) */
+  /* 8. Phòng chat thời gian thực */
   if (page === "chat") {
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
@@ -928,7 +1140,8 @@
       });
     }
 
-    if (fbApp && window.firebase.database) {
+    firebaseReadyPromise.then((app) => {
+      if (!app || !window.firebase.database) return;
       dbRef = window.firebase.database().ref("lokey/room/messages");
 
       if (noteEl) {
@@ -974,6 +1187,6 @@
           }
         });
       }
-    }
+    });
   }
 })();
