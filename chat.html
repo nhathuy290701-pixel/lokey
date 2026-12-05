@@ -31,6 +31,10 @@
           <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
         </nav>
 
+        <div class="header-auth-slot" id="headerAuthSlot">
+          <a href="login.html" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
+        </div>
+
         <button
           type="button"
           class="theme-switch"
@@ -52,66 +56,29 @@
 
   <main class="container">
     <section class="hero chat-hero">
-      <span class="tag">LoKey · Realtime Room</span>
-      <h1>Phòng chat chung</h1>
-      <p id="chatModeNote">Đăng nhập bằng Google (Gmail) hoặc tài khoản Email &amp; Mật khẩu để tham gia trò chuyện trực tiếp.</p>
+      <span class="tag">LOKEY · LIVE ROOM</span>
+      <h1>Trò chuyện trực tiếp</h1>
+      <p id="chatModeNote">Đang kết nối phòng chat trực tuyến...</p>
     </section>
 
-    <section class="chat-panel" aria-label="Khung trò chuyện thời gian thực">
+    <section class="chat-panel" aria-label="Khung trò chuyện trực tiếp">
       <div class="chat-topbar">
         <div class="chat-user-info" id="chatUserSummary">Chưa đăng nhập</div>
         <div class="chat-actions-row">
-          <button type="button" class="btn-ghost chat-mini-btn" id="logoutBtn" style="display: none;">Đăng xuất</button>
           <div class="chat-status">
             <span class="brand-dots mini-dots" aria-hidden="true">
               <span></span><span></span><span></span>
             </span>
-            <span id="chatOnlineStatus">Trực tuyến</span>
+            <span id="chatOnlineStatus">Đang kết nối...</span>
           </div>
         </div>
       </div>
 
-      <div class="chat-auth-box" id="chatAuthBox">
-        <p class="chat-auth-title">Xác thực trước khi gửi tin nhắn</p>
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
-        <button type="button" class="btn-primary chat-google-btn" id="googleLoginBtn">
-          Tiếp tục với Google (Gmail)
-        </button>
-
-        <div class="chat-divider"><span>hoặc dùng tài khoản &amp; mật khẩu</span></div>
-
-        <form class="chat-cred-form" id="emailAuthForm">
-          <input
-            type="email"
-            id="authEmail"
-            class="chat-input cred-input"
-            placeholder="Email (ví dụ: ban@gmail.com)"
-            autocomplete="email"
-            required
-          />
-          <input
-            type="password"
-            id="authPassword"
-            class="chat-input cred-input"
-            placeholder="Mật khẩu (tối thiểu 6 ký tự)"
-            minlength="6"
-            autocomplete="current-password"
-            required
-          />
-          <div class="chat-cred-btns">
-            <button type="submit" class="btn-primary chat-mini-btn" id="loginEmailBtn">Đăng nhập</button>
-            <button type="button" class="btn-ghost chat-mini-btn" id="registerEmailBtn">Tạo tài khoản</button>
-          </div>
-        </form>
-
-        <p class="chat-auth-error" id="chatAuthError" role="alert"></p>
-      </div>
-
-      <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
-
-      <div class="chat-emoji-picker" id="chatEmojiPicker" role="region" aria-label="Chọn icon nhanh" hidden>
-        <div class="emoji-tabs" id="chatEmojiTabs" role="tablist" aria-label="Nhóm icon"></div>
-        <div class="emoji-grid" id="chatEmojiGrid"></div>
+      <div class="chat-emoji-picker" id="chatEmojiPicker" hidden>
+        <div class="emoji-tabs" id="chatEmojiTabs" role="tablist" aria-label="Nhóm biểu tượng"></div>
+        <div class="emoji-grid" id="chatEmojiGrid" role="listbox" aria-label="Danh sách biểu tượng"></div>
       </div>
 
       <form class="chat-form" id="chatForm">
@@ -120,24 +87,21 @@
           class="btn-ghost chat-emoji-toggle"
           id="chatEmojiToggle"
           aria-expanded="false"
-          aria-label="Chèn icon có sẵn"
-          title="Chèn icon"
-          disabled
+          aria-controls="chatEmojiPicker"
+          title="Mở bảng biểu tượng"
         >
-          ✨ Icon
+          😀 Icon
         </button>
-        <label for="chatMessageInput" class="sr-only">Nội dung tin nhắn</label>
+
         <input
           type="text"
-          id="chatMessageInput"
           class="chat-input msg-input"
+          id="chatMessageInput"
           maxlength="500"
-          placeholder="Đăng nhập để nhập tin nhắn..."
+          placeholder="Nhập tin nhắn và nhấn Enter..."
           autocomplete="off"
-          disabled
-          required
         />
-        <button type="submit" class="btn-primary chat-send-btn" id="chatSendBtn" disabled>Gửi</button>
+        <button type="submit" class="btn-primary chat-send-btn" id="chatSendBtn">Gửi</button>
       </form>
     </section>
   </main>
