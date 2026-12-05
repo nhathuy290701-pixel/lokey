@@ -3,6 +3,11 @@
   --bg-elevated: rgba(13, 20, 36, 0.72);
   --bg-card: rgba(16, 25, 45, 0.68);
   --bg-card-hover: rgba(24, 37, 66, 0.88);
+  --bg-recessed: rgba(4, 7, 15, 0.56);
+  --shadow-recessed:
+    inset 0 3px 14px rgba(1, 3, 10, 0.82),
+    inset 0 1px 0 rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(148, 178, 255, 0.14);
   --text-main: #f3f6fc;
   --text-sub: #a8b5ce;
   --text-muted: #6f7e9c;
@@ -29,6 +34,11 @@
   --bg-elevated: rgba(255, 255, 255, 0.76);
   --bg-card: rgba(255, 255, 255, 0.78);
   --bg-card-hover: rgba(255, 255, 255, 0.95);
+  --bg-recessed: rgba(216, 226, 243, 0.55);
+  --shadow-recessed:
+    inset 0 3px 11px rgba(15, 23, 42, 0.11),
+    inset 0 1px 2px rgba(15, 23, 42, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9);
   --text-main: #101828;
   --text-sub: #475467;
   --text-muted: #667085;
@@ -313,7 +323,12 @@ nav {
 }
 
 .hero {
-  padding: 72px 0 40px;
+  padding: 56px 0 32px;
+}
+
+.home-feed-hero {
+  padding-top: 44px;
+  padding-bottom: 24px;
 }
 
 .tag {
@@ -347,11 +362,153 @@ nav {
   max-width: 56ch;
 }
 
-.hero-actions {
+/* Hộp Feed chìm trong nền không gian (Recessed Glass Well) */
+.recessed-feed {
+  position: relative;
+  width: 100%;
+  padding: 22px 24px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-recessed);
+  border: 1px solid rgba(125, 168, 255, 0.14);
+  box-shadow: var(--shadow-recessed);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease, border-color 0.3s ease;
+}
+
+.recessed-feed:hover {
+  border-color: rgba(125, 168, 255, 0.26);
+}
+
+.recessed-feed-head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  margin-top: 26px;
+  margin-bottom: 12px;
+}
+
+.recessed-feed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.feed-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-3);
+  box-shadow: 0 0 8px var(--accent-3);
+}
+
+.recessed-feed-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recessed-feed-nav[hidden] {
+  display: none;
+}
+
+.feed-nav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(125, 168, 255, 0.06);
+  color: var(--text-sub);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.feed-nav-btn:hover {
+  color: var(--text-main);
+  border-color: var(--border-glow);
+  background: rgba(125, 168, 255, 0.14);
+}
+
+.feed-counter {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  min-width: 28px;
+  text-align: center;
+}
+
+.recessed-feed-body {
+  font-size: 1.02rem;
+  line-height: 1.72;
+  color: var(--text-main);
+  white-space: pre-line;
+  margin-bottom: 16px;
+}
+
+.recessed-feed-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.feed-reactions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.react-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(125, 168, 255, 0.05);
+  color: var(--text-sub);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--ease-spatial),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.react-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-glow);
+  background: rgba(125, 168, 255, 0.12);
+  color: var(--text-main);
+}
+
+.react-pill.is-reacted {
+  border-color: var(--border-glow);
+  background: rgba(125, 168, 255, 0.2);
+  color: var(--text-main);
+  box-shadow: inset 0 0 10px rgba(125, 168, 255, 0.18);
+}
+
+.react-ico {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.react-count {
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-primary,
@@ -395,7 +552,7 @@ nav {
 }
 
 .section-block {
-  padding: 28px 0 44px;
+  padding: 20px 0 48px;
 }
 
 .section-head {
@@ -915,6 +1072,10 @@ nav {
 
   .article-shell {
     padding: 24px 20px;
+  }
+
+  .recessed-feed {
+    padding: 18px 18px 16px;
   }
 
   .nav-bar {
