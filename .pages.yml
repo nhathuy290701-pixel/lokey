@@ -3,13 +3,36 @@ media:
   output: /images
 
 content:
+  - name: feed
+    label: Feed trang chủ (Hộp chìm)
+    path: data/feed.json
+    type: file
+    fields:
+      - name: items
+        label: Danh sách status ngắn
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Mã feed (ví dụ f1, f2, f3)
+            type: string
+            required: true
+          - name: date
+            label: Thời gian (ví dụ 05/12/2026)
+            type: string
+            default: 05/12/2026
+          - name: content
+            label: Nội dung status
+            type: text
+            required: true
+
   - name: posts
     label: Bài viết (Post & Trick)
     path: data/posts
     filename: "{fields.id}.json"
     type: collection
     view:
-      fields: [title, kind, date]
+      fields: [id, title, kind, date]
     fields:
       - name: id
         label: ID bài viết (ví dụ 1, 2, 3, 4)
@@ -34,12 +57,12 @@ content:
       - name: date
         label: Ngày đăng (DD/MM/YYYY)
         type: string
-        default: 04/12/2026
+        default: 05/12/2026
       - name: summary
         label: Tóm tắt ngắn
-        type: string
+        type: text
         required: true
       - name: paragraphs
         label: Nội dung bài viết (hỗ trợ thẻ <p>...</p> hoặc đoạn văn)
-        type: string
+        type: text
         required: true
