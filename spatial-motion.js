@@ -27,11 +27,11 @@
     });
   }
 
-  /* 2. Nổi bật mục đang chọn trên Header (tắt nổi bật khi đang ở trong trang bài viết) */
+  /* 2. Nổi bật mục đang chọn trên Header */
   const page = document.body.dataset.page || "home";
   const navLinks = Array.from(document.querySelectorAll(".nav-link"));
 
-  if (page === "post") {
+  if (page === "post" || page === "login") {
     navLinks.forEach((link) => link.classList.remove("active"));
   } else {
     navLinks.forEach((link) => {
@@ -39,7 +39,7 @@
     });
   }
 
-  /* Cấu hình Firebase dùng chung cho Feed Reactions & Phòng Chat */
+  /* Cấu hình Firebase dùng chung cho toàn site */
   const firebaseConfig = {
     apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
     authDomain: "lokey-chat.firebaseapp.com",
@@ -59,7 +59,273 @@
     return window.firebase.app();
   }
 
-  /* 3. Hộp Feed chìm trên Trang chủ + thả cảm xúc thời gian thực */
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str || "";
+    return div.innerHTML;
+  }
+
+  function getDisplayName(user) {
+    if (!user) return "";
+    if (user.displayName && user.displayName.trim()) {
+      return user.displayName.trim().slice(0, 32);
+    }
+    if (user.email) {
+      return user.email.split("@")[0].slice(0, 32);
+    }
+    return "Thành viên";
+  }
+
+  function getCurrentRelativeReturnUrl() {
+    const file = window.location.pathname.split("/").pop() || "index.html";
+    return `${file}${window.location.search || ""}`;
+  }
+
+  function buildLoginUrl() {
+    const ret = getCurrentRelativeReturnUrl();
+    if (ret.startsWith("login.html")) return "login.html";
+    return `login.html?redirect=${encodeURIComponent(ret)}`;
+  }
+
+  /* 3. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
+  function createLoginPromptModal() {
+    const backdrop = document.createElement("div");
+    backdrop.className = "lokey-modal-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "lokeyModalTitle");
+
+    backdrop.innerHTML = `
+      <div class="lokey-modal-card">
+        <div class="lokey-modal-badge">
+          <span class="feed-pulse" aria-hidden="true"></span>
+          <span>YÊU CẦU TÀI KHOẢN</span>
+        </div>
+        <h2 class="lokey-modal-title" id="lokeyModalTitle">Đăng nhập để tiếp tục</h2>
+        <p class="lokey-modal-desc" id="lokeyModalDesc">
+          Bạn cần đăng nhập tài khoản LoKey để thực hiện tương tác này. Chuyển sang trang đăng nhập ngay bây giờ?
+        </p>
+        <div class="lokey-modal-actions">
+          <button type="button" class="btn-ghost" id="lokeyModalCancel">Hủy bỏ</button>
+          <button type="button" class="btn-primary" id="lokeyModalConfirm">Đồng ý</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    const descEl = backdrop.querySelector("#lokeyModalDesc");
+    const cancelBtn = backdrop.querySelector("#lokeyModalCancel");
+    const confirmBtn = backdrop.querySelector("#lokeyModalConfirm");
+
+    function closeModal() {
+      backdrop.classList.remove("is-open");
+    }
+
+    cancelBtn.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
+        closeModal();
+      }
+    });
+
+    confirmBtn.addEventListener("click", () => {
+      window.location.href = buildLoginUrl();
+    });
+
+    return {
+      open(customMessage) {
+        if (descEl && customMessage) {
+          descEl.textContent = customMessage;
+        }
+        backdrop.classList.add("is-open");
+        confirmBtn.focus();
+      }
+    };
+  }
+
+  const loginModal = createLoginPromptModal();
+
+  /* 4. Cập nhật nút Login / Tài khoản ở góc phải thanh menu trên mọi trang */
+  const headerAuthSlot = document.getElementById("headerAuthSlot");
+  let globalUser = null;
+  const authListeners = [];
+
+  function onGlobalAuthChange(cb) {
+    authListeners.push(cb);
+    cb(globalUser);
+  }
+
+  function renderHeaderAuth(user) {
+    if (!headerAuthSlot) return;
+    if (user) {
+      headerAuthSlot.innerHTML = `
+        <div class="header-user-pill">
+          <span class="header-user-name" title="${escapeHtml(user.email || "")}">${escapeHtml(
+            getDisplayName(user)
+          )}</span>
+          <button type="button" class="header-logout-mini" id="headerLogoutBtn">Thoát</button>
+        </div>
+      `;
+      const logoutMini = document.getElementById("headerLogoutBtn");
+      if (logoutMini) {
+        logoutMini.addEventListener("click", async () => {
+          const app = getFirebaseApp();
+          if (app && window.firebase.auth) {
+            await window.firebase.auth().signOut();
+          }
+        });
+      }
+    } else {
+      const isLoginPage = page === "login";
+      headerAuthSlot.innerHTML = `
+        <a href="${buildLoginUrl()}" class="header-login-btn${isLoginPage ? " is-active" : ""}">Đăng nhập</a>
+      `;
+    }
+  }
+
+  const fbApp = getFirebaseApp();
+  if (fbApp && window.firebase.auth) {
+    window.firebase.auth().onAuthStateChanged((user) => {
+      globalUser = user;
+      renderHeaderAuth(user);
+      authListeners.forEach((fn) => fn(user));
+    });
+  } else {
+    renderHeaderAuth(null);
+  }
+
+  /* 5. Trang đăng nhập / đăng ký riêng (login.html) */
+  if (page === "login") {
+    const tabLoginBtn = document.getElementById("tabLoginMode");
+    const tabRegisterBtn = document.getElementById("tabRegisterMode");
+    const nameField = document.getElementById("authNameField");
+    const nameInput = document.getElementById("authDisplayNameInput");
+    const emailInput = document.getElementById("authEmailInput");
+    const passInput = document.getElementById("authPassInput");
+    const submitBtn = document.getElementById("authSubmitBtn");
+    const googleBtn = document.getElementById("authGoogleBtn");
+    const mainForm = document.getElementById("authMainForm");
+    const feedbackEl = document.getElementById("authFeedback");
+    const alreadyBox = document.getElementById("authAlreadyBox");
+    const alreadyText = document.getElementById("authAlreadyText");
+    const backHomeBtn = document.getElementById("authBackHomeBtn");
+    const pageLogoutBtn = document.getElementById("authPageLogoutBtn");
+
+    const params = new URLSearchParams(window.location.search);
+    const rawRedirect = params.get("redirect") || "index.html";
+    const safeRedirect =
+      rawRedirect && !rawRedirect.startsWith("http") && !rawRedirect.startsWith("//")
+        ? rawRedirect
+        : "index.html";
+
+    if (backHomeBtn) backHomeBtn.href = safeRedirect;
+
+    let isRegisterMode = false;
+
+    function setFeedback(text, isSuccess = false) {
+      if (!feedbackEl) return;
+      feedbackEl.textContent = text || "";
+      feedbackEl.classList.toggle("is-success", isSuccess);
+    }
+
+    function setMode(register) {
+      isRegisterMode = register;
+      setFeedback("");
+      if (tabLoginBtn) {
+        tabLoginBtn.classList.toggle("is-active", !register);
+        tabLoginBtn.setAttribute("aria-selected", String(!register));
+      }
+      if (tabRegisterBtn) {
+        tabRegisterBtn.classList.toggle("is-active", register);
+        tabRegisterBtn.setAttribute("aria-selected", String(register));
+      }
+      if (nameField) nameField.hidden = !register;
+      if (passInput) {
+        passInput.setAttribute("autocomplete", register ? "new-password" : "current-password");
+      }
+      if (submitBtn) {
+        submitBtn.textContent = register ? "Tạo tài khoản mới" : "Đăng nhập ngay";
+      }
+    }
+
+    if (tabLoginBtn) tabLoginBtn.addEventListener("click", () => setMode(false));
+    if (tabRegisterBtn) tabRegisterBtn.addEventListener("click", () => setMode(true));
+
+    onGlobalAuthChange((user) => {
+      if (!alreadyBox) return;
+      if (user) {
+        alreadyBox.hidden = false;
+        if (alreadyText) {
+          alreadyText.textContent = `Bạn đang đăng nhập với tên ${getDisplayName(user)} (${user.email || ""}).`;
+        }
+      } else {
+        alreadyBox.hidden = true;
+      }
+    });
+
+    if (pageLogoutBtn) {
+      pageLogoutBtn.addEventListener("click", async () => {
+        if (fbApp && window.firebase.auth) {
+          await window.firebase.auth().signOut();
+          setFeedback("Đã đăng xuất.", true);
+        }
+      });
+    }
+
+    if (googleBtn) {
+      googleBtn.addEventListener("click", async () => {
+        if (!fbApp || !window.firebase.auth) return;
+        setFeedback("");
+        try {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          await window.firebase.auth().signInWithPopup(provider);
+          setFeedback("Đăng nhập Google thành công! Đang chuyển hướng...", true);
+          setTimeout(() => {
+            window.location.href = safeRedirect;
+          }, 500);
+        } catch (err) {
+          setFeedback(err.message || "Không thể đăng nhập bằng Google.");
+        }
+      });
+    }
+
+    if (mainForm) {
+      mainForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!fbApp || !window.firebase.auth) return;
+        setFeedback("");
+
+        const email = (emailInput && emailInput.value.trim()) || "";
+        const pass = (passInput && passInput.value) || "";
+        const displayName = (nameInput && nameInput.value.trim()) || "";
+
+        try {
+          const auth = window.firebase.auth();
+          if (isRegisterMode) {
+            const cred = await auth.createUserWithEmailAndPassword(email, pass);
+            if (displayName && cred.user) {
+              await cred.user.updateProfile({ displayName: displayName.slice(0, 32) });
+            }
+            setFeedback("Tạo tài khoản thành công! Đang chuyển hướng...", true);
+          } else {
+            await auth.signInWithEmailAndPassword(email, pass);
+            setFeedback("Đăng nhập thành công! Đang chuyển hướng...", true);
+          }
+          setTimeout(() => {
+            window.location.href = safeRedirect;
+          }, 550);
+        } catch (err) {
+          setFeedback(err.message || "Có lỗi xác thực xảy ra.");
+        }
+      });
+    }
+  }
+
+  /* 6. Hộp Feed chìm trên Trang chủ + thả cảm xúc (bấm khi chưa login -> hiện Modal) */
   if (page === "home") {
     const feedDateEl = document.getElementById("homeFeedDate");
     const feedContentEl = document.getElementById("homeFeedContent");
@@ -80,57 +346,45 @@
     let currentFeedIdx = 0;
     let activeReactionRef = null;
     let activeReactionListener = null;
+    let latestReactionsMap = {};
 
-    function getUserReactionsMap() {
-      try {
-        return JSON.parse(localStorage.getItem("lokey-feed-reacts") || "{}");
-      } catch {
-        return {};
-      }
-    }
-
-    function setUserReactionForFeed(feedId, reactionKeyOrNull) {
-      const map = getUserReactionsMap();
-      if (reactionKeyOrNull) {
-        map[feedId] = reactionKeyOrNull;
-      } else {
-        delete map[feedId];
-      }
-      localStorage.setItem("lokey-feed-reacts", JSON.stringify(map));
-    }
-
-    function syncActiveReactionClass(feedId) {
+    function renderReactionStats(uidToReactMap) {
       if (!reactionsWrapEl) return;
-      const myChoice = getUserReactionsMap()[feedId] || null;
+      latestReactionsMap = uidToReactMap || {};
+
+      const counts = { like: 0, love: 0, haha: 0, sad: 0, fire: 0 };
+      Object.values(latestReactionsMap).forEach((rk) => {
+        if (Object.prototype.hasOwnProperty.call(counts, rk)) {
+          counts[rk] += 1;
+        }
+      });
+
+      const myChoice = globalUser ? latestReactionsMap[globalUser.uid] || null : null;
+
       REACTION_KEYS.forEach((key) => {
         const pill = reactionsWrapEl.querySelector(`.react-pill[data-react="${key}"]`);
+        const countEl = reactionsWrapEl.querySelector(`[data-count-for="${key}"]`);
+        if (countEl) countEl.textContent = String(counts[key]);
         if (pill) pill.classList.toggle("is-reacted", myChoice === key);
       });
     }
 
-    function updateReactionUI(feedId, countsObj) {
-      if (!reactionsWrapEl) return;
-      REACTION_KEYS.forEach((key) => {
-        const countEl = reactionsWrapEl.querySelector(`[data-count-for="${key}"]`);
-        const val = Math.max(0, Number((countsObj && countsObj[key]) || 0));
-        if (countEl) countEl.textContent = String(val);
-      });
-      syncActiveReactionClass(feedId);
-    }
+    onGlobalAuthChange(() => {
+      renderReactionStats(latestReactionsMap);
+    });
 
     function bindFeedReactions(feedId) {
       if (activeReactionRef && activeReactionListener) {
         activeReactionRef.off("value", activeReactionListener);
       }
 
-      updateReactionUI(feedId, {});
+      renderReactionStats({});
 
-      const app = getFirebaseApp();
-      if (!app || !window.firebase.database) return;
+      if (!fbApp || !window.firebase.database) return;
 
       activeReactionRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
       activeReactionListener = (snap) => {
-        updateReactionUI(feedId, snap.val() || {});
+        renderReactionStats(snap.val() || {});
       };
       activeReactionRef.on("value", activeReactionListener, (err) => {
         console.error("Lỗi đọc cảm xúc từ Firebase:", err);
@@ -180,36 +434,32 @@
         const key = pill.dataset.react;
         if (!REACTION_KEYS.includes(key)) return;
 
-        const currentItem = feedItems[currentFeedIdx] || feedItems[0];
-        if (!currentItem) return;
-
-        const feedId = currentItem.id;
-        const app = getFirebaseApp();
-        if (!app || !window.firebase.database) {
-          console.warn("Firebase Database chưa sẵn sàng.");
+        if (!globalUser) {
+          loginModal.open(
+            "Bạn cần đăng nhập tài khoản LoKey để thả cảm xúc cho bài viết này. Chuyển sang trang đăng nhập ngay?"
+          );
           return;
         }
 
+        const currentItem = feedItems[currentFeedIdx] || feedItems[0];
+        if (!currentItem || !fbApp || !window.firebase.database) return;
+
         isReacting = true;
-        const prevChoice = getUserReactionsMap()[feedId] || null;
+        const userReactRef = window.firebase
+          .database()
+          .ref(`lokey/feed_reactions/${currentItem.id}/${globalUser.uid}`);
+
+        const prevChoice = latestReactionsMap[globalUser.uid] || null;
         const nextChoice = prevChoice === key ? null : key;
 
-        setUserReactionForFeed(feedId, nextChoice);
-        syncActiveReactionClass(feedId);
-
-        const baseRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
-
         try {
-          if (prevChoice) {
-            await baseRef.child(prevChoice).transaction((cur) => Math.max(0, (Number(cur) || 0) - 1));
-          }
           if (nextChoice) {
-            await baseRef.child(nextChoice).transaction((cur) => (Number(cur) || 0) + 1);
+            await userReactRef.set(nextChoice);
+          } else {
+            await userReactRef.remove();
           }
         } catch (err) {
           console.error("Lỗi cập nhật cảm xúc trên Firebase:", err);
-          setUserReactionForFeed(feedId, prevChoice);
-          syncActiveReactionClass(feedId);
         } finally {
           isReacting = false;
         }
@@ -237,7 +487,7 @@
     })();
   }
 
-  /* 4. Nạp danh sách bài viết từ data/posts/ (cho Pages CMS + GitHub) */
+  /* 7. Nạp danh sách bài viết từ data/posts/ */
   const POST_IDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
   function parseDateVN(dateStr) {
@@ -274,12 +524,6 @@
       .sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date) || Number(b.id) - Number(a.id));
   }
 
-  function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str || "";
-    return div.innerHTML;
-  }
-
   function renderCardHtml(item) {
     return `
       <a href="post.html?id=${encodeURIComponent(item.id)}" class="post-card">
@@ -294,7 +538,7 @@
     `;
   }
 
-  /* 5. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
+  /* 8. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
   function attachSpatialEffects(grids) {
     if (!grids.length) return;
 
@@ -446,24 +690,14 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 6. Phòng chat thời gian thực qua Firebase Auth (Google + Email/Password) & Realtime DB */
+  /* 9. Phòng chat thời gian thực (bấm vào khung chat khi chưa login -> hiện Modal) */
   if (page === "chat") {
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
     const inputEl = document.getElementById("chatMessageInput");
-    const sendBtnEl = document.getElementById("chatSendBtn");
     const noteEl = document.getElementById("chatModeNote");
     const statusEl = document.getElementById("chatOnlineStatus");
-
-    const authBoxEl = document.getElementById("chatAuthBox");
     const userSummaryEl = document.getElementById("chatUserSummary");
-    const googleBtnEl = document.getElementById("googleLoginBtn");
-    const emailFormEl = document.getElementById("emailAuthForm");
-    const emailInputEl = document.getElementById("authEmail");
-    const passInputEl = document.getElementById("authPassword");
-    const registerBtnEl = document.getElementById("registerEmailBtn");
-    const logoutBtnEl = document.getElementById("logoutBtn");
-    const errorEl = document.getElementById("chatAuthError");
 
     const emojiToggleEl = document.getElementById("chatEmojiToggle");
     const emojiPickerEl = document.getElementById("chatEmojiPicker");
@@ -539,7 +773,6 @@
     ];
 
     let activeEmojiGroupId = EMOJI_GROUPS[0].id;
-    let currentUser = null;
     let dbRef = null;
     let messages = [];
 
@@ -548,25 +781,15 @@
       return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
     }
 
-    function getDisplayName(user) {
-      if (!user) return "";
-      if (user.displayName && user.displayName.trim()) {
-        return user.displayName.trim().slice(0, 32);
-      }
-      if (user.email) {
-        return user.email.split("@")[0].slice(0, 32);
-      }
-      return "Thành viên";
-    }
-
-    function setAuthError(msg) {
-      if (errorEl) errorEl.textContent = msg || "";
+    function promptChatLogin() {
+      loginModal.open(
+        "Bạn cần đăng nhập tài khoản LoKey để gửi tin nhắn trong phòng chat. Chuyển sang trang đăng nhập ngay?"
+      );
     }
 
     function renderEmojiGroup(groupId) {
       activeEmojiGroupId = groupId;
       const group = EMOJI_GROUPS.find((g) => g.id === groupId) || EMOJI_GROUPS[0];
-      const isDisabled = !currentUser;
 
       if (emojiTabsEl) {
         emojiTabsEl.innerHTML = EMOJI_GROUPS.map(
@@ -575,7 +798,6 @@
               type="button"
               class="emoji-tab-btn${g.id === group.id ? " is-active" : ""}"
               data-group="${g.id}"
-              ${isDisabled ? "disabled" : ""}
             >${g.label}</button>
           `
         ).join("");
@@ -585,30 +807,10 @@
         emojiGridEl.innerHTML = group.icons
           .map(
             (icon) =>
-              `<button type="button" class="emoji-item-btn" data-icon="${icon}" title="Chèn ${icon}" ${
-                isDisabled ? "disabled" : ""
-              }>${icon}</button>`
+              `<button type="button" class="emoji-item-btn" data-icon="${icon}" title="Chèn ${icon}">${icon}</button>`
           )
           .join("");
         emojiGridEl.scrollTop = 0;
-      }
-    }
-
-    function setEmojiDisabled(disabled) {
-      if (emojiToggleEl) emojiToggleEl.disabled = disabled;
-      if (emojiTabsEl) {
-        emojiTabsEl.querySelectorAll(".emoji-tab-btn").forEach((btn) => {
-          btn.disabled = disabled;
-        });
-      }
-      if (emojiGridEl) {
-        emojiGridEl.querySelectorAll(".emoji-item-btn").forEach((btn) => {
-          btn.disabled = disabled;
-        });
-      }
-      if (disabled && emojiPickerEl) {
-        emojiPickerEl.hidden = true;
-        if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
       }
     }
 
@@ -616,7 +818,7 @@
       if (!messagesEl) return;
       messagesEl.innerHTML = list
         .map((m) => {
-          const isSelf = Boolean(currentUser && m.uid && m.uid === currentUser.uid);
+          const isSelf = Boolean(globalUser && m.uid && m.uid === globalUser.uid);
           return `
             <div class="chat-msg${isSelf ? " is-self" : ""}">
               <div class="chat-msg-head">
@@ -632,38 +834,41 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function updateAuthUI(user) {
-      currentUser = user;
-      const loggedIn = Boolean(user);
-
-      if (authBoxEl) authBoxEl.style.display = loggedIn ? "none" : "flex";
-      if (logoutBtnEl) logoutBtnEl.style.display = loggedIn ? "inline-flex" : "none";
-
+    onGlobalAuthChange((user) => {
       if (userSummaryEl) {
-        userSummaryEl.textContent = loggedIn
+        userSummaryEl.textContent = user
           ? `${getDisplayName(user)} (${user.email || ""})`
-          : "Chưa đăng nhập";
+          : "Chế độ khách (Đăng nhập để gửi tin nhắn)";
       }
-
       if (inputEl) {
-        inputEl.disabled = !loggedIn;
-        inputEl.placeholder = loggedIn
+        inputEl.placeholder = user
           ? "Nhập tin nhắn và nhấn Enter..."
-          : "Đăng nhập để nhập tin nhắn...";
+          : "Bấm vào đây để đăng nhập và trò chuyện...";
       }
-      if (sendBtnEl) sendBtnEl.disabled = !loggedIn;
-
-      setEmojiDisabled(!loggedIn);
-      renderEmojiGroup(activeEmojiGroupId);
+      if (!user && emojiPickerEl) {
+        emojiPickerEl.hidden = true;
+        if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
+      }
       renderMessages(messages);
-    }
+    });
 
     renderEmojiGroup(activeEmojiGroupId);
-    setEmojiDisabled(true);
+
+    if (inputEl) {
+      inputEl.addEventListener("focus", (e) => {
+        if (!globalUser) {
+          e.target.blur();
+          promptChatLogin();
+        }
+      });
+    }
 
     if (emojiToggleEl && emojiPickerEl) {
       emojiToggleEl.addEventListener("click", () => {
-        if (!currentUser || emojiToggleEl.disabled) return;
+        if (!globalUser) {
+          promptChatLogin();
+          return;
+        }
         const willOpen = emojiPickerEl.hidden;
         emojiPickerEl.hidden = !willOpen;
         emojiToggleEl.setAttribute("aria-expanded", String(willOpen));
@@ -673,7 +878,7 @@
     if (emojiTabsEl) {
       emojiTabsEl.addEventListener("click", (e) => {
         const tabBtn = e.target.closest(".emoji-tab-btn");
-        if (!tabBtn || tabBtn.disabled) return;
+        if (!tabBtn) return;
         renderEmojiGroup(tabBtn.dataset.group);
       });
     }
@@ -681,7 +886,11 @@
     if (emojiGridEl) {
       emojiGridEl.addEventListener("click", (e) => {
         const btn = e.target.closest(".emoji-item-btn");
-        if (!btn || btn.disabled || !inputEl) return;
+        if (!btn || !inputEl) return;
+        if (!globalUser) {
+          promptChatLogin();
+          return;
+        }
 
         const icon = btn.dataset.icon || "";
         const maxLen = Number(inputEl.maxLength) || 500;
@@ -698,13 +907,11 @@
       });
     }
 
-    const app = getFirebaseApp();
-    if (app) {
-      const auth = window.firebase.auth();
+    if (fbApp && window.firebase.database) {
       dbRef = window.firebase.database().ref("lokey/room/messages");
 
       if (noteEl) {
-        noteEl.textContent = "Đã kết nối phòng chat trực tuyến. Đăng nhập Google hoặc Email/Mật khẩu để gửi tin nhắn.";
+        noteEl.textContent = "Phòng trò chuyện trực tuyến theo thời gian thực.";
       }
       if (statusEl) {
         statusEl.textContent = "Real-time trực tuyến";
@@ -716,73 +923,19 @@
         renderMessages(messages);
       });
 
-      auth.onAuthStateChanged((user) => {
-        updateAuthUI(user);
-      });
-
-      if (googleBtnEl) {
-        googleBtnEl.addEventListener("click", async () => {
-          setAuthError("");
-          try {
-            const provider = new window.firebase.auth.GoogleAuthProvider();
-            await auth.signInWithPopup(provider);
-          } catch (err) {
-            setAuthError(err.message || "Không thể đăng nhập bằng Google.");
-          }
-        });
-      }
-
-      if (emailFormEl) {
-        emailFormEl.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          setAuthError("");
-          const email = (emailInputEl && emailInputEl.value.trim()) || "";
-          const pass = (passInputEl && passInputEl.value) || "";
-          try {
-            await auth.signInWithEmailAndPassword(email, pass);
-          } catch (err) {
-            setAuthError(err.message || "Sai email hoặc mật khẩu.");
-          }
-        });
-      }
-
-      if (registerBtnEl) {
-        registerBtnEl.addEventListener("click", async () => {
-          setAuthError("");
-          const email = (emailInputEl && emailInputEl.value.trim()) || "";
-          const pass = (passInputEl && passInputEl.value) || "";
-          if (!email || pass.length < 6) {
-            setAuthError("Nhập email hợp lệ và mật khẩu ít nhất 6 ký tự để tạo tài khoản.");
-            return;
-          }
-          try {
-            await auth.createUserWithEmailAndPassword(email, pass);
-          } catch (err) {
-            setAuthError(err.message || "Không thể tạo tài khoản mới.");
-          }
-        });
-      }
-
-      if (logoutBtnEl) {
-        logoutBtnEl.addEventListener("click", async () => {
-          setAuthError("");
-          await auth.signOut();
-        });
-      }
-
       if (formEl && inputEl) {
         formEl.addEventListener("submit", async (e) => {
           e.preventDefault();
-          if (!currentUser || !dbRef) {
-            setAuthError("Bạn cần đăng nhập trước khi gửi tin nhắn.");
+          if (!globalUser || !dbRef) {
+            promptChatLogin();
             return;
           }
           const text = inputEl.value.trim();
           if (!text) return;
 
           const newMsg = {
-            uid: currentUser.uid,
-            author: getDisplayName(currentUser),
+            uid: globalUser.uid,
+            author: getDisplayName(globalUser),
             text,
             time: Date.now()
           };
@@ -796,7 +949,7 @@
             }
             inputEl.focus();
           } catch (err) {
-            setAuthError(err.message || "Không gửi được tin nhắn.");
+            console.error("Không gửi được tin nhắn:", err);
           }
         });
       }
