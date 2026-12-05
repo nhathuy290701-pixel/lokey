@@ -149,8 +149,27 @@
 
   const loginModal = createLoginPromptModal();
 
-  /* 4. Cập nhật nút Login / Tài khoản ở góc phải thanh menu trên mọi trang */
-  const headerAuthSlot = document.getElementById("headerAuthSlot");
+  /* 4. Tự động tạo & cập nhật nút Login / Tài khoản ở góc phải thanh menu trên MỌI trang */
+  function ensureHeaderAuthSlot() {
+    let slot = document.getElementById("headerAuthSlot");
+    if (!slot) {
+      const navRight = document.querySelector(".site-header .nav-right");
+      const themeToggle = document.getElementById("themeToggle");
+      if (navRight) {
+        slot = document.createElement("div");
+        slot.className = "header-auth-slot";
+        slot.id = "headerAuthSlot";
+        if (themeToggle) {
+          navRight.insertBefore(slot, themeToggle);
+        } else {
+          navRight.appendChild(slot);
+        }
+      }
+    }
+    return slot;
+  }
+
+  ensureHeaderAuthSlot();
   let globalUser = null;
   const authListeners = [];
 
@@ -160,9 +179,11 @@
   }
 
   function renderHeaderAuth(user) {
-    if (!headerAuthSlot) return;
+    const slot = ensureHeaderAuthSlot();
+    if (!slot) return;
+
     if (user) {
-      headerAuthSlot.innerHTML = `
+      slot.innerHTML = `
         <div class="header-user-pill">
           <span class="header-user-name" title="${escapeHtml(user.email || "")}">${escapeHtml(
             getDisplayName(user)
@@ -181,11 +202,13 @@
       }
     } else {
       const isLoginPage = page === "login";
-      headerAuthSlot.innerHTML = `
+      slot.innerHTML = `
         <a href="${buildLoginUrl()}" class="header-login-btn${isLoginPage ? " is-active" : ""}">Đăng nhập</a>
       `;
     }
   }
+
+  renderHeaderAuth(null);
 
   const fbApp = getFirebaseApp();
   if (fbApp && window.firebase.auth) {
@@ -194,8 +217,6 @@
       renderHeaderAuth(user);
       authListeners.forEach((fn) => fn(user));
     });
-  } else {
-    renderHeaderAuth(null);
   }
 
   /* 5. Trang đăng nhập / đăng ký riêng (login.html) */
