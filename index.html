@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LoKey — Trang chủ</title>
+  <title>LoKey</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-page="home">
@@ -51,53 +51,61 @@
   </header>
 
   <main class="container">
-    <section class="hero home-hero">
-      <span class="tag">LoKey · Space Glass</span>
-      <h1>Không gian tối giản cho Trick, Post và Chat</h1>
-      <p>Ghi chép gọn nhẹ, mẹo thao tác nhanh và không gian trò chuyện trực tiếp. Chọn bài viết để đọc ngay hoặc mở từng khu vực bên dưới.</p>
-      <div class="hero-actions">
-        <a href="posts.html" class="btn-primary">Mở trang Post <span aria-hidden="true">→</span></a>
+    <section class="hero home-feed-hero">
+      <span class="tag">LOKEY · SPACE GLASS</span>
+
+      <div class="recessed-feed" id="homeFeedBox" aria-label="Ghi chú nhanh trên trang chủ">
+        <div class="recessed-feed-head">
+          <div class="recessed-feed-badge">
+            <span class="feed-pulse" aria-hidden="true"></span>
+            <span>LoKey Feed</span>
+            <span class="dot">·</span>
+            <time id="homeFeedDate">05/12/2026</time>
+          </div>
+          <div class="recessed-feed-nav" id="homeFeedNav" hidden>
+            <button type="button" class="feed-nav-btn" id="feedPrevBtn" aria-label="Feed trước">‹</button>
+            <span class="feed-counter" id="homeFeedCounter">1/1</span>
+            <button type="button" class="feed-nav-btn" id="feedNextBtn" aria-label="Feed tiếp">›</button>
+          </div>
+        </div>
+
+        <div class="recessed-feed-body" id="homeFeedContent">
+          Đang tải ghi chú mới nhất...
+        </div>
+
+        <div class="recessed-feed-footer">
+          <div class="feed-reactions" id="homeFeedReactions" role="group" aria-label="Thả cảm xúc">
+            <button type="button" class="react-pill" data-react="like" title="Thích">
+              <span class="react-ico">👍</span>
+              <span class="react-count" data-count-for="like">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="love" title="Thả tim">
+              <span class="react-ico">❤️</span>
+              <span class="react-count" data-count-for="love">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="haha" title="Haha">
+              <span class="react-ico">😂</span>
+              <span class="react-count" data-count-for="haha">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="sad" title="Buồn">
+              <span class="react-ico">😢</span>
+              <span class="react-count" data-count-for="sad">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="fire" title="Cháy">
+              <span class="react-ico">🔥</span>
+              <span class="react-count" data-count-for="fire">0</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="section-block" aria-label="Bài viết mới">
-      <h2 class="section-label">Bài viết mới</h2>
-      <div class="post-grid" id="homeRecentGrid" data-source="home"></div>
-    </section>
-
-    <section class="section-block" aria-label="Khu vực chính">
-      <h2 class="section-label">Khu vực</h2>
-      <div class="category-grid" id="categoryGrid">
-        <a href="trick.html" class="post-card cat-card">
-          <h3 class="post-title">Trick</h3>
-          <p class="post-summary">Các mẹo nhỏ, phím tắt, cấu hình nhanh và thủ thuật tối ưu quy trình làm việc.</p>
-          <div class="card-meta">
-            <span class="category-tag">Mẹo &amp; Thủ thuật</span>
-            <span class="dot">·</span>
-            <span class="date">Trang Trick</span>
-          </div>
-        </a>
-
-        <a href="posts.html" class="post-card cat-card">
-          <h3 class="post-title">Post</h3>
-          <p class="post-summary">Toàn bộ bài viết dài, chia sẻ chi tiết và ghi chép chuyên sâu của LoKey.</p>
-          <div class="card-meta">
-            <span class="category-tag">Bài viết</span>
-            <span class="dot">·</span>
-            <span class="date">Trang Post</span>
-          </div>
-        </a>
-
-        <a href="chat.html" class="post-card cat-card">
-          <h3 class="post-title">Chat</h3>
-          <p class="post-summary">Phòng trò chuyện thời gian thực để nhiều người cùng trao đổi nhanh trong không gian chung.</p>
-          <div class="card-meta">
-            <span class="category-tag">Thời gian thực</span>
-            <span class="dot">·</span>
-            <span class="date">Phòng chung</span>
-          </div>
-        </a>
+    <section class="section-block">
+      <div class="section-head">
+        <h2>Bài viết mới</h2>
+        <a href="posts.html" class="section-link">Xem tất cả →</a>
       </div>
+      <div class="post-grid" id="homeRecentGrid"></div>
     </section>
   </main>
 
@@ -105,6 +113,8 @@
     <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
   </footer>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="spatial-motion.js"></script>
 </body>
 </html>
