@@ -99,18 +99,23 @@
       localStorage.setItem("lokey-feed-reacts", JSON.stringify(map));
     }
 
-    function updateReactionUI(feedId, countsObj) {
+    function syncActiveReactionClass(feedId) {
       if (!reactionsWrapEl) return;
       const myChoice = getUserReactionsMap()[feedId] || null;
-
       REACTION_KEYS.forEach((key) => {
         const pill = reactionsWrapEl.querySelector(`.react-pill[data-react="${key}"]`);
-        const countEl = reactionsWrapEl.querySelector(`[data-count-for="${key}"]`);
-        const val = Math.max(0, Number((countsObj && countsObj[key]) || 0));
-
-        if (countEl) countEl.textContent = String(val);
         if (pill) pill.classList.toggle("is-reacted", myChoice === key);
       });
+    }
+
+    function updateReactionUI(feedId, countsObj) {
+      if (!reactionsWrapEl) return;
+      REACTION_KEYS.forEach((key) => {
+        const countEl = reactionsWrapEl.querySelector(`[data-count-for="${key}"]`);
+        const val = Math.max(0, Number((countsObj && countsObj[key]) || 0));
+        if (countEl) countEl.textContent = String(val);
+      });
+      syncActiveReactionClass(feedId);
     }
 
     function bindFeedReactions(feedId) {
@@ -127,7 +132,9 @@
       activeReactionListener = (snap) => {
         updateReactionUI(feedId, snap.val() || {});
       };
-      activeReactionRef.on("value", activeReactionListener);
+      activeReactionRef.on("value", activeReactionListener, (err) => {
+        console.error("Lỗi đọc cảm xúc từ Firebase:", err);
+      });
     }
 
     function renderCurrentFeed() {
@@ -164,9 +171,11 @@
     }
 
     if (reactionsWrapEl) {
+      let isReacting = false;
+
       reactionsWrapEl.addEventListener("click", async (e) => {
         const pill = e.target.closest(".react-pill");
-        if (!pill) return;
+        if (!pill || isReacting) return;
 
         const key = pill.dataset.react;
         if (!REACTION_KEYS.includes(key)) return;
@@ -176,19 +185,33 @@
 
         const feedId = currentItem.id;
         const app = getFirebaseApp();
-        if (!app || !window.firebase.database) return;
+        if (!app || !window.firebase.database) {
+          console.warn("Firebase Database chưa sẵn sàng.");
+          return;
+        }
 
+        isReacting = true;
         const prevChoice = getUserReactionsMap()[feedId] || null;
         const nextChoice = prevChoice === key ? null : key;
+
         setUserReactionForFeed(feedId, nextChoice);
+        syncActiveReactionClass(feedId);
 
         const baseRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
 
-        if (prevChoice) {
-          await baseRef.child(prevChoice).transaction((cur) => Math.max(0, (Number(cur) || 0) - 1));
-        }
-        if (nextChoice) {
-          await baseRef.child(nextChoice).transaction((cur) => (Number(cur) || 0) + 1);
+        try {
+          if (prevChoice) {
+            await baseRef.child(prevChoice).transaction((cur) => Math.max(0, (Number(cur) || 0) - 1));
+          }
+          if (nextChoice) {
+            await baseRef.child(nextChoice).transaction((cur) => (Number(cur) || 0) + 1);
+          }
+        } catch (err) {
+          console.error("Lỗi cập nhật cảm xúc trên Firebase:", err);
+          setUserReactionForFeed(feedId, prevChoice);
+          syncActiveReactionClass(feedId);
+        } finally {
+          isReacting = false;
         }
       });
     }
