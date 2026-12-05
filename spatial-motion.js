@@ -39,7 +39,182 @@
     });
   }
 
-  /* 3. Nạp danh sách bài viết từ data/posts/ (cho Pages CMS + GitHub) */
+  /* Cấu hình Firebase dùng chung cho Feed Reactions & Phòng Chat */
+  const firebaseConfig = {
+    apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
+    authDomain: "lokey-chat.firebaseapp.com",
+    databaseURL: "https://lokey-chat-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "lokey-chat",
+    storageBucket: "lokey-chat.firebasestorage.app",
+    messagingSenderId: "547725981640",
+    appId: "1:547725981640:web:371f9064778af0633db2fd",
+    measurementId: "G-W8WSRDJE74"
+  };
+
+  function getFirebaseApp() {
+    if (!window.firebase) return null;
+    if (!window.firebase.apps.length) {
+      window.firebase.initializeApp(firebaseConfig);
+    }
+    return window.firebase.app();
+  }
+
+  /* 3. Hộp Feed chìm trên Trang chủ + thả cảm xúc thời gian thực */
+  if (page === "home") {
+    const feedDateEl = document.getElementById("homeFeedDate");
+    const feedContentEl = document.getElementById("homeFeedContent");
+    const feedNavEl = document.getElementById("homeFeedNav");
+    const feedCounterEl = document.getElementById("homeFeedCounter");
+    const feedPrevBtn = document.getElementById("feedPrevBtn");
+    const feedNextBtn = document.getElementById("feedNextBtn");
+    const reactionsWrapEl = document.getElementById("homeFeedReactions");
+
+    const REACTION_KEYS = ["like", "love", "haha", "sad", "fire"];
+    let feedItems = [
+      {
+        id: "f1",
+        date: "05/12/2026",
+        content: "Chào mừng đến với LoKey. Một góc nhỏ ghi lại những mẹo nhanh, dòng suy nghĩ ngẫu hứng và những cuộc trò chuyện nhẹ nhàng trong không gian tối."
+      }
+    ];
+    let currentFeedIdx = 0;
+    let activeReactionRef = null;
+    let activeReactionListener = null;
+
+    function getUserReactionsMap() {
+      try {
+        return JSON.parse(localStorage.getItem("lokey-feed-reacts") || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function setUserReactionForFeed(feedId, reactionKeyOrNull) {
+      const map = getUserReactionsMap();
+      if (reactionKeyOrNull) {
+        map[feedId] = reactionKeyOrNull;
+      } else {
+        delete map[feedId];
+      }
+      localStorage.setItem("lokey-feed-reacts", JSON.stringify(map));
+    }
+
+    function updateReactionUI(feedId, countsObj) {
+      if (!reactionsWrapEl) return;
+      const myChoice = getUserReactionsMap()[feedId] || null;
+
+      REACTION_KEYS.forEach((key) => {
+        const pill = reactionsWrapEl.querySelector(`.react-pill[data-react="${key}"]`);
+        const countEl = reactionsWrapEl.querySelector(`[data-count-for="${key}"]`);
+        const val = Math.max(0, Number((countsObj && countsObj[key]) || 0));
+
+        if (countEl) countEl.textContent = String(val);
+        if (pill) pill.classList.toggle("is-reacted", myChoice === key);
+      });
+    }
+
+    function bindFeedReactions(feedId) {
+      if (activeReactionRef && activeReactionListener) {
+        activeReactionRef.off("value", activeReactionListener);
+      }
+
+      updateReactionUI(feedId, {});
+
+      const app = getFirebaseApp();
+      if (!app || !window.firebase.database) return;
+
+      activeReactionRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
+      activeReactionListener = (snap) => {
+        updateReactionUI(feedId, snap.val() || {});
+      };
+      activeReactionRef.on("value", activeReactionListener);
+    }
+
+    function renderCurrentFeed() {
+      const item = feedItems[currentFeedIdx] || feedItems[0];
+      if (!item) return;
+
+      if (feedDateEl) feedDateEl.textContent = item.date || "";
+      if (feedContentEl) feedContentEl.textContent = item.content || "";
+
+      if (feedNavEl) {
+        feedNavEl.hidden = feedItems.length <= 1;
+      }
+      if (feedCounterEl) {
+        feedCounterEl.textContent = `${currentFeedIdx + 1}/${feedItems.length}`;
+      }
+
+      bindFeedReactions(item.id);
+    }
+
+    if (feedPrevBtn) {
+      feedPrevBtn.addEventListener("click", () => {
+        if (feedItems.length <= 1) return;
+        currentFeedIdx = (currentFeedIdx - 1 + feedItems.length) % feedItems.length;
+        renderCurrentFeed();
+      });
+    }
+
+    if (feedNextBtn) {
+      feedNextBtn.addEventListener("click", () => {
+        if (feedItems.length <= 1) return;
+        currentFeedIdx = (currentFeedIdx + 1) % feedItems.length;
+        renderCurrentFeed();
+      });
+    }
+
+    if (reactionsWrapEl) {
+      reactionsWrapEl.addEventListener("click", async (e) => {
+        const pill = e.target.closest(".react-pill");
+        if (!pill) return;
+
+        const key = pill.dataset.react;
+        if (!REACTION_KEYS.includes(key)) return;
+
+        const currentItem = feedItems[currentFeedIdx] || feedItems[0];
+        if (!currentItem) return;
+
+        const feedId = currentItem.id;
+        const app = getFirebaseApp();
+        if (!app || !window.firebase.database) return;
+
+        const prevChoice = getUserReactionsMap()[feedId] || null;
+        const nextChoice = prevChoice === key ? null : key;
+        setUserReactionForFeed(feedId, nextChoice);
+
+        const baseRef = window.firebase.database().ref(`lokey/feed_reactions/${feedId}`);
+
+        if (prevChoice) {
+          await baseRef.child(prevChoice).transaction((cur) => Math.max(0, (Number(cur) || 0) - 1));
+        }
+        if (nextChoice) {
+          await baseRef.child(nextChoice).transaction((cur) => (Number(cur) || 0) + 1);
+        }
+      });
+    }
+
+    (async () => {
+      try {
+        const res = await fetch("data/feed.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.items) && data.items.length) {
+            feedItems = data.items.map((it, idx) => ({
+              id: String(it.id || `f${idx + 1}`),
+              date: it.date || "",
+              content: it.content || ""
+            }));
+          }
+        }
+      } catch {
+        /* Giữ feed mặc định nếu chưa có data/feed.json */
+      }
+      currentFeedIdx = 0;
+      renderCurrentFeed();
+    })();
+  }
+
+  /* 4. Nạp danh sách bài viết từ data/posts/ (cho Pages CMS + GitHub) */
   const POST_IDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
   function parseDateVN(dateStr) {
@@ -96,7 +271,7 @@
     `;
   }
 
-  /* 4. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
+  /* 5. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
   function attachSpatialEffects(grids) {
     if (!grids.length) return;
 
@@ -248,7 +423,7 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 5. Phòng chat thời gian thực qua Firebase Auth (Google + Email/Password) & Realtime DB */
+  /* 6. Phòng chat thời gian thực qua Firebase Auth (Google + Email/Password) & Realtime DB */
   if (page === "chat") {
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
@@ -341,18 +516,6 @@
     ];
 
     let activeEmojiGroupId = EMOJI_GROUPS[0].id;
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
-      authDomain: "lokey-chat.firebaseapp.com",
-      databaseURL: "https://lokey-chat-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "lokey-chat",
-      storageBucket: "lokey-chat.firebasestorage.app",
-      messagingSenderId: "547725981640",
-      appId: "1:547725981640:web:371f9064778af0633db2fd",
-      measurementId: "G-W8WSRDJE74"
-    };
-
     let currentUser = null;
     let dbRef = null;
     let messages = [];
@@ -512,11 +675,8 @@
       });
     }
 
-    if (window.firebase) {
-      if (!window.firebase.apps.length) {
-        window.firebase.initializeApp(firebaseConfig);
-      }
-
+    const app = getFirebaseApp();
+    if (app) {
       const auth = window.firebase.auth();
       dbRef = window.firebase.database().ref("lokey/room/messages");
 
