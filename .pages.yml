@@ -1,68 +1,49 @@
-media:
-  input: images
-  output: /images
-
 content:
-  - name: feed
-    label: Feed trang chủ (Hộp chìm)
-    path: data/feed.json
+  - name: pages_list
+    label: Danh sách slug trang
+    path: data/pages/index.json
     type: file
+    format: json
     fields:
-      - name: items
-        label: Danh sách status ngắn
-        type: object
+      - name: slugs
+        label: Danh sách slug (mỗi dòng 1 slug, khớp tên file .json)
+        type: string
         list: true
-        fields:
-          - name: id
-            label: Mã feed (ví dụ f1, f2, f3)
-            type: string
-            required: true
-          - name: date
-            label: Thời gian (ví dụ 05/12/2026)
-            type: string
-            default: 05/12/2026
-          - name: content
-            label: Nội dung status
-            type: text
-            required: true
 
-  - name: posts
-    label: Bài viết (Post & Trick)
-    path: data/posts
-    filename: "{fields.id}.json"
+  - name: pages
+    label: Trang mới (Menu & Nội dung)
+    path: data/pages
     type: collection
-    view:
-      fields: [id, title, kind, date]
+    format: json
+    filename: "{fields.slug}.json"
     fields:
-      - name: id
-        label: ID bài viết (ví dụ 1, 2, 3, 4)
+      - name: slug
+        label: Slug (ví dụ gioi-thieu)
         type: string
         required: true
+      - name: label
+        label: Tên hiển thị trên Header
+        type: string
+        required: true
+      - name: showInNav
+        label: Hiện trên thanh menu Header
+        type: boolean
+        default: true
+      - name: order
+        label: Thứ tự trên menu
+        type: number
+        default: 10
+      - name: tag
+        label: Nhãn đầu trang
+        type: string
+        default: LOKEY · PAGE
       - name: title
-        label: Tiêu đề bài viết
+        label: Tiêu đề trang
         type: string
         required: true
-      - name: kind
-        label: Hiện ở trang nào
-        type: select
-        options:
-          values:
-            - post
-            - trick
-        default: post
-      - name: category
-        label: Nhãn phụ (ví dụ Post, Trick)
+      - name: subtitle
+        label: Mô tả ngắn
         type: string
-        default: Post
-      - name: date
-        label: Ngày đăng (DD/MM/YYYY)
-        type: string
-        default: 05/12/2026
-      - name: summary
-        label: Tóm tắt ngắn
+      - name: content
+        label: Nội dung trang (mỗi dòng là 1 đoạn)
         type: text
-        required: true
-      - name: paragraphs
-        label: Nội dung bài viết (hỗ trợ thẻ <p>...</p> hoặc đoạn văn)
-        type: text
-        required: true
