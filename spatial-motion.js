@@ -461,7 +461,7 @@
     }
   }
 
-  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) trên Trang chủ */
+  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) + Dây kéo đèn vàng trên Trang chủ */
   let renderHomeLatestSpotlight = null;
 
   if (page === "home") {
@@ -497,6 +497,77 @@
       if (spotlightEl.parentElement !== splitWrap) {
         splitWrap.appendChild(spotlightEl);
       }
+    }
+
+    /* Dây kéo bật/tắt ánh đèn vàng cho hộp Feed */
+    if (feedContainer && !feedContainer.querySelector(".lamp-pull-wrap")) {
+      const pullWrap = document.createElement("div");
+      pullWrap.className = "lamp-pull-wrap";
+      pullWrap.setAttribute("role", "button");
+      pullWrap.setAttribute("tabindex", "0");
+      pullWrap.setAttribute("aria-label", "Kéo hoặc bấm để bật tắt đèn vàng Feed");
+      pullWrap.innerHTML = `
+        <span class="lamp-socket-cap" aria-hidden="true"></span>
+        <span class="lamp-pull-cord" aria-hidden="true"></span>
+        <span class="lamp-pull-knob" aria-hidden="true"></span>
+      `;
+      feedContainer.appendChild(pullWrap);
+
+      let lampOn = localStorage.getItem("lokey-feed-lamp") === "on";
+      function syncLampState(animateSnap = false) {
+        feedContainer.classList.toggle("is-lamp-on", lampOn);
+        pullWrap.setAttribute("aria-pressed", String(lampOn));
+        pullWrap.style.setProperty("--pull-y", "0px");
+        if (animateSnap) {
+          pullWrap.classList.remove("is-snapping");
+          void pullWrap.offsetWidth;
+          pullWrap.classList.add("is-snapping");
+        }
+      }
+      syncLampState(false);
+
+      function toggleLamp() {
+        lampOn = !lampOn;
+        localStorage.setItem("lokey-feed-lamp", lampOn ? "on" : "off");
+        syncLampState(true);
+      }
+
+      let dragStartY = null;
+      let draggedDistance = 0;
+
+      pullWrap.addEventListener("pointerdown", (e) => {
+        dragStartY = e.clientY;
+        draggedDistance = 0;
+        pullWrap.classList.add("is-dragging");
+        pullWrap.setPointerCapture(e.pointerId);
+      });
+
+      pullWrap.addEventListener("pointermove", (e) => {
+        if (dragStartY === null) return;
+        const delta = Math.max(0, Math.min(34, e.clientY - dragStartY));
+        draggedDistance = Math.max(draggedDistance, delta);
+        pullWrap.style.setProperty("--pull-y", `${delta.toFixed(1)}px`);
+      });
+
+      function finishPull() {
+        if (dragStartY === null) return;
+        const shouldToggle = draggedDistance >= 12 || draggedDistance < 4;
+        dragStartY = null;
+        pullWrap.classList.remove("is-dragging");
+        pullWrap.style.setProperty("--pull-y", "0px");
+        if (shouldToggle) {
+          toggleLamp();
+        }
+      }
+
+      pullWrap.addEventListener("pointerup", finishPull);
+      pullWrap.addEventListener("pointercancel", finishPull);
+      pullWrap.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleLamp();
+        }
+      });
     }
 
     renderHomeLatestSpotlight = (latestPost) => {
