@@ -461,7 +461,7 @@
     }
   }
 
-  /* 6. Hộp Feed chìm trên Trang chủ + thả cảm xúc */
+  /* 6. Hộp Feed chìm trên Trang chủ (lưới 4:6 cùng New Post) + thả cảm xúc */
   if (page === "home") {
     const feedDateEl = document.getElementById("homeFeedDate");
     const feedContentEl = document.getElementById("homeFeedContent");
@@ -470,13 +470,37 @@
     const feedPrevBtn = document.getElementById("feedPrevBtn");
     const feedNextBtn = document.getElementById("feedNextBtn");
     const reactionsWrapEl = document.getElementById("homeFeedReactions");
+    const recentGridEl = document.getElementById("homeRecentGrid");
+
+    /* Bố trí Feed (4 phần) & New Post (6 phần) trên cùng một dòng lưới */
+    const feedContainer =
+      (feedContentEl && feedContentEl.closest("section, article, .feed-box, .home-feed-card")) ||
+      (reactionsWrapEl && reactionsWrapEl.closest("section, article, .feed-box, .home-feed-card"));
+    const postsContainer =
+      (recentGridEl && recentGridEl.closest("section, .posts-section, .recent-posts")) || recentGridEl;
+
+    if (feedContainer && postsContainer && feedContainer !== postsContainer) {
+      feedContainer.classList.add("home-feed-col");
+      postsContainer.classList.add("home-posts-col");
+
+      if (feedContainer.parentElement === postsContainer.parentElement) {
+        feedContainer.parentElement.classList.add("home-split-grid");
+      } else {
+        const splitWrap = document.createElement("div");
+        splitWrap.className = "home-split-grid";
+        feedContainer.parentElement.insertBefore(splitWrap, feedContainer);
+        splitWrap.appendChild(feedContainer);
+        splitWrap.appendChild(postsContainer);
+      }
+    }
 
     const REACTION_KEYS = ["like", "love", "haha", "sad", "fire"];
     let feedItems = [
       {
         id: "f1",
         date: "05/12/2026",
-        content: "Chào mừng đến với LoKey. Một góc nhỏ ghi lại những mẹo nhanh, dòng suy nghĩ ngẫu hứng và những cuộc trò chuyện nhẹ nhàng trong không gian tối."
+        content:
+          "Chào mừng đến với LoKey. Một góc nhỏ ghi lại những mẹo nhanh, dòng suy nghĩ ngẫu hứng và những cuộc trò chuyện nhẹ nhàng trong không gian tối."
       }
     ];
     let currentFeedIdx = 0;
@@ -620,7 +644,7 @@
       } catch {
         /* Giữ feed mặc định nếu chưa có data/feed.json */
       }
-      currentFeedIdx = 0;
+      currentFeedIdx = feedItems.length > 0 ? feedItems.length - 1 : 0;
       renderCurrentFeed();
     })();
   }
