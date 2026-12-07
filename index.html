@@ -3,123 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LoKey</title>
+  <title>LoKey — Trang chủ</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-page="home">
-  <div class="space-bg" aria-hidden="true">
-    <span class="nebula neb-1"></span>
-    <span class="nebula neb-2"></span>
-    <span class="nebula neb-3"></span>
-    <span class="starfield"></span>
-  </div>
-
-  <header class="site-header">
-    <div class="container nav-bar">
-      <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
-        <span class="brand-dots" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </span>
-        <span class="brand-text">LoKey</span>
-      </a>
-
-      <div class="nav-right">
-        <nav aria-label="Điều hướng chính">
-          <a href="index.html" class="nav-link" data-nav="home">Trang chủ</a>
-          <a href="trick.html" class="nav-link" data-nav="trick">Trick</a>
-          <a href="posts.html" class="nav-link" data-nav="posts">Post</a>
-          <a href="chat.html" class="nav-link" data-nav="chat">Chat</a>
-        </nav>
-
-        <div class="header-auth-slot" id="headerAuthSlot">
-          <a href="login.html" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
-        </div>
-
-        <button
-          type="button"
-          class="theme-switch"
-          id="themeToggle"
-          role="switch"
-          aria-checked="false"
-          aria-label="Chuyển chế độ giao diện sáng hoặc tối"
-          title="Chuyển chế độ Tối / Sáng"
-        >
-          <span class="switch-track">
-            <span class="switch-icon icon-moon" aria-hidden="true">🌙</span>
-            <span class="switch-icon icon-sun" aria-hidden="true">☀️</span>
-            <span class="switch-thumb"></span>
-          </span>
-        </button>
-      </div>
-    </div>
-  </header>
+  <div id="appHeader"></div>
 
   <main class="container">
-    <section class="hero home-feed-hero">
+    <section class="hero hero-compact">
       <span class="tag">LOKEY · SPACE GLASS</span>
+    </section>
 
-      <div class="recessed-feed" id="homeFeedBox" aria-label="Ghi chú nhanh trên trang chủ">
-        <div class="recessed-feed-head">
-          <div class="recessed-feed-badge">
+    <!-- Hàng trên 4:6: Feed (4 phần) bên trái + Box nổi Bài viết mới nhất (6 phần) bên phải -->
+    <div class="home-top-split" id="homeTopSplit">
+      <section class="feed-box home-feed-card" aria-label="LoKey Feed">
+        <div class="feed-top">
+          <span class="feed-badge">
             <span class="feed-pulse" aria-hidden="true"></span>
             <span>LoKey Feed</span>
-            <span class="dot">·</span>
-            <time id="homeFeedDate">05/12/2026</time>
+          </span>
+          <time id="homeFeedDate"></time>
+        </div>
+
+        <p class="feed-content" id="homeFeedContent"></p>
+
+        <div class="feed-footer">
+          <div class="feed-reactions" id="homeFeedReactions" aria-label="Thả cảm xúc">
+            <button type="button" class="react-pill" data-react="like">
+              <span>👍</span><span data-count-for="like">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="love">
+              <span>❤️</span><span data-count-for="love">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="haha">
+              <span>😂</span><span data-count-for="haha">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="sad">
+              <span>😢</span><span data-count-for="sad">0</span>
+            </button>
+            <button type="button" class="react-pill" data-react="fire">
+              <span>🔥</span><span data-count-for="fire">0</span>
+            </button>
           </div>
-          <div class="recessed-feed-nav" id="homeFeedNav" hidden>
+
+          <div class="feed-nav" id="homeFeedNav" hidden>
             <button type="button" class="feed-nav-btn" id="feedPrevBtn" aria-label="Feed trước">‹</button>
-            <span class="feed-counter" id="homeFeedCounter">1/1</span>
+            <span id="homeFeedCounter">1/1</span>
             <button type="button" class="feed-nav-btn" id="feedNextBtn" aria-label="Feed tiếp">›</button>
           </div>
         </div>
+      </section>
 
-        <div class="recessed-feed-body" id="homeFeedContent">
-          Đang tải ghi chú mới nhất...
+      <a href="post.html?id=1" class="latest-spotlight-box" id="homeLatestSpotlight">
+        <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
+        <div>
+          <h2 class="spotlight-title">Đang tải bài viết mới nhất...</h2>
+          <p class="spotlight-summary"></p>
         </div>
+        <div class="spotlight-meta"></div>
+      </a>
+    </div>
 
-        <div class="recessed-feed-footer">
-          <div class="feed-reactions" id="homeFeedReactions" role="group" aria-label="Thả cảm xúc">
-            <button type="button" class="react-pill" data-react="like" title="Thích">
-              <span class="react-ico">👍</span>
-              <span class="react-count" data-count-for="like">0</span>
-            </button>
-            <button type="button" class="react-pill" data-react="love" title="Thả tim">
-              <span class="react-ico">❤️</span>
-              <span class="react-count" data-count-for="love">0</span>
-            </button>
-            <button type="button" class="react-pill" data-react="haha" title="Haha">
-              <span class="react-ico">😂</span>
-              <span class="react-count" data-count-for="haha">0</span>
-            </button>
-            <button type="button" class="react-pill" data-react="sad" title="Buồn">
-              <span class="react-ico">😢</span>
-              <span class="react-count" data-count-for="sad">0</span>
-            </button>
-            <button type="button" class="react-pill" data-react="fire" title="Cháy">
-              <span class="react-ico">🔥</span>
-              <span class="react-count" data-count-for="fire">0</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-block">
+    <!-- Phần Bài viết mới ở dưới giữ nguyên full chiều ngang như cũ -->
+    <section aria-labelledby="recentPostsHeading">
       <div class="section-head">
-        <h2>Bài viết mới</h2>
+        <h2 id="recentPostsHeading">Bài viết mới</h2>
         <a href="posts.html" class="section-link">Xem tất cả →</a>
       </div>
       <div class="post-grid" id="homeRecentGrid"></div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">© 2026 LoKey — Sẵn sàng triển khai trên GitHub Pages</div>
-  </footer>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <div id="appFooter"></div>
   <script src="spatial-motion.js"></script>
 </body>
 </html>
