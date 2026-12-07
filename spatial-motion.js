@@ -1,15 +1,13 @@
 (() => {
-  /* 0. Danh sách Menu mặc định dùng chung toàn site */
-  const DEFAULT_NAV_ITEMS = [
-    { href: "index.html", nav: "home", label: "Trang chủ", showInNav: true },
-    { href: "trick.html", nav: "trick", label: "Trick", showInNav: true },
-    { href: "posts.html", nav: "posts", label: "Post", showInNav: true },
-    { href: "chat.html", nav: "chat", label: "Chat", showInNav: true }
+  /* 0. Danh sách Menu chuẩn dùng chung toàn site */
+  const SITE_NAV_ITEMS = [
+    { href: "index.html", nav: "home", label: "Trang chủ" },
+    { href: "trick.html", nav: "trick", label: "Trick" },
+    { href: "posts.html", nav: "posts", label: "Post" },
+    { href: "chat.html", nav: "chat", label: "Chat" }
   ];
 
   const page = document.body.dataset.page || "home";
-  const urlParams = new URLSearchParams(window.location.search);
-  const currentSlug = (urlParams.get("slug") || "").trim();
 
   /* Cấu hình Firebase dùng chung cho Auth, Reactions & Chat */
   const firebaseConfig = {
@@ -29,15 +27,6 @@
     return div.innerHTML;
   }
 
-  function sanitizeSlug(raw) {
-    return String(raw || "")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9-_]/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-  }
-
   /* Tự động chèn nền vũ trụ nếu trang chưa có */
   if (!document.querySelector(".space-bg")) {
     const spaceBg = document.createElement("div");
@@ -55,6 +44,10 @@
   /* Tự động dựng Header chuẩn nếu trang dùng <div id="appHeader"></div> */
   const headerMount = document.getElementById("appHeader");
   if (headerMount && !document.querySelector(".site-header")) {
+    const navHtml = SITE_NAV_ITEMS.map(
+      (item) => `<a href="${item.href}" class="nav-link" data-nav="${item.nav}">${item.label}</a>`
+    ).join("");
+
     headerMount.outerHTML = `
       <header class="site-header">
         <div class="container nav-bar">
@@ -66,7 +59,7 @@
           </a>
 
           <div class="nav-right">
-            <nav aria-label="Điều hướng chính" id="siteMainNav"></nav>
+            <nav aria-label="Điều hướng chính">${navHtml}</nav>
 
             <div class="header-auth-slot" id="headerAuthSlot">
               <a href="login.html" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
@@ -103,140 +96,43 @@
     `;
   }
 
-  /* Nạp dữ liệu trang từ Pages CMS (data/pages/index.json + data/pages/<slug>.json) */
-  async function fetchCmsPages() {
-    const candidateSlugs = new Set();
+  /* 1. Đổi chế độ Tối vũ trụ <-> Sáng sương lam + lưu lựa chọn */
+  const toggleBtn = document.getElementById("themeToggle");
+  const root = document.documentElement;
 
-    try {
-      const idxRes = await fetch("data/pages/index.json", { cache: "no-store" });
-      if (idxRes.ok) {
-        const idxData = await idxRes.json();
-        if (idxData && Array.isArray(idxData.slugs)) {
-          idxData.slugs.forEach((s) => {
-            const clean = sanitizeSlug(s);
-            if (clean) candidateSlugs.add(clean);
-          });
-        }
-      }
-    } catch {
-      /* Bỏ qua nếu chưa có data/pages/index.json */
+  function applyTheme(theme) {
+    if (theme === "light") {
+      root.setAttribute("data-theme", "light");
+      if (toggleBtn) toggleBtn.setAttribute("aria-checked", "true");
+    } else {
+      root.removeAttribute("data-theme");
+      if (toggleBtn) toggleBtn.setAttribute("aria-checked", "false");
     }
+  }
 
-    const urlSlugClean = sanitizeSlug(currentSlug);
-    if (urlSlugClean) {
-      candidateSlugs.add(urlSlugClean);
-    }
+  const savedTheme = localStorage.getItem("lokey-theme");
+  if (savedTheme === "light") {
+    applyTheme("light");
+  }
 
-    const results = await Promise.all(
-      Array.from(candidateSlugs).map(async (slug) => {
-        try {
-          const res = await fetch(`data/pages/${encodeURIComponent(slug)}.json`, {
-            cache: "no-store"
-          });
-          if (!res.ok) return null;
-          const item = await res.json();
-          const cleanSlug = sanitizeSlug(item.slug || slug);
-          if (!cleanSlug) return null;
-          return [cleanSlug, { ...item, slug: cleanSlug }];
-        } catch {
-          return null;
-        }
-      })
-    );
-
-    const pagesMap = {};
-    results.filter(Boolean).forEach(([k, v]) => {
-      pagesMap[k] = v;
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const isLight = root.getAttribute("data-theme") === "light";
+      const nextTheme = isLight ? "dark" : "light";
+      applyTheme(nextTheme);
+      localStorage.setItem("lokey-theme", nextTheme);
     });
-    return pagesMap;
   }
 
-  function renderNavLinks(pagesMap = {}) {
-    let navContainer = document.getElementById("siteMainNav");
-    if (!navContainer) {
-      navContainer = document.querySelector(".site-header nav");
-    }
-    if (!navContainer) return;
-
-    const dynItems = Object.entries(pagesMap || {})
-      .map(([key, val]) => {
-        if (!val || typeof val !== "object") return null;
-        const slug = sanitizeSlug(val.slug || key);
-        if (!slug || val.showInNav === false) return null;
-        const label = String(val.label || val.title || slug).trim();
-        const order = Number.isFinite(Number(val.order)) ? Number(val.order) : 100;
-        return {
-          href: `page.html?slug=${encodeURIComponent(slug)}`,
-          nav: `slug:${slug}`,
-          label,
-          order
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.order - b.order);
-
-    const baseItems = DEFAULT_NAV_ITEMS.filter((it) => it.showInNav !== false);
-    const merged = [...baseItems, ...dynItems];
-
-    navContainer.innerHTML = merged
-      .map((item) => {
-        const isActive =
-          page === "dynamic-page"
-            ? item.nav === `slug:${sanitizeSlug(currentSlug)}`
-            : page !== "post" && page !== "login" && item.nav === page;
-        return `<a href="${item.href}" class="nav-link${isActive ? " active" : ""}" data-nav="${escapeHtml(
-          item.nav
-        )}">${escapeHtml(item.label)}</a>`;
-      })
-      .join("");
+  /* 2. Nổi bật mục đang chọn trên Header */
+  const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+  if (page === "post" || page === "login") {
+    navLinks.forEach((link) => link.classList.remove("active"));
+  } else {
+    navLinks.forEach((link) => {
+      link.classList.toggle("active", link.dataset.nav === page);
+    });
   }
-
-  function renderDynamicPageContent(pagesMap = {}) {
-    if (page !== "dynamic-page") return;
-    const titleEl = document.getElementById("dynPageTitle");
-    const subEl = document.getElementById("dynPageSubtitle");
-    const tagEl = document.getElementById("dynPageTag");
-    const bodyEl = document.getElementById("dynPageBody");
-
-    const cleanSlug = sanitizeSlug(currentSlug);
-    const pageData = cleanSlug ? pagesMap[cleanSlug] : null;
-
-    if (!pageData) {
-      if (titleEl) titleEl.textContent = "Không tìm thấy trang";
-      if (subEl) subEl.textContent = "Trang này chưa được khai báo hoặc chưa tồn tại trong data/pages/.";
-      if (bodyEl) bodyEl.innerHTML = `<p><a href="index.html" class="back-link">← Quay về trang chủ</a></p>`;
-      return;
-    }
-
-    const title = pageData.title || pageData.label || cleanSlug;
-    document.title = `${title} — LoKey`;
-    if (tagEl) tagEl.textContent = pageData.tag || `LOKEY · ${String(cleanSlug).toUpperCase()}`;
-    if (titleEl) titleEl.textContent = title;
-    if (subEl) subEl.textContent = pageData.subtitle || "";
-
-    if (bodyEl) {
-      if (Array.isArray(pageData.paragraphs)) {
-        bodyEl.innerHTML = pageData.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
-      } else if (typeof pageData.content === "string" && pageData.content.trim()) {
-        bodyEl.innerHTML = pageData.content
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((p) => `<p>${escapeHtml(p)}</p>`)
-          .join("");
-      } else {
-        bodyEl.innerHTML = "";
-      }
-    }
-  }
-
-  renderNavLinks({});
-
-  (async () => {
-    const pagesMap = await fetchCmsPages();
-    renderNavLinks(pagesMap);
-    renderDynamicPageContent(pagesMap);
-  })();
 
   /* Tự động nạp Firebase SDK (App + Auth + Database) */
   function loadScriptOnce(src) {
@@ -296,35 +192,7 @@
     return `login.html?redirect=${encodeURIComponent(ret)}`;
   }
 
-  /* 1. Đổi chế độ Tối vũ trụ <-> Sáng sương lam + lưu lựa chọn */
-  const toggleBtn = document.getElementById("themeToggle");
-  const root = document.documentElement;
-
-  function applyTheme(theme) {
-    if (theme === "light") {
-      root.setAttribute("data-theme", "light");
-      if (toggleBtn) toggleBtn.setAttribute("aria-checked", "true");
-    } else {
-      root.removeAttribute("data-theme");
-      if (toggleBtn) toggleBtn.setAttribute("aria-checked", "false");
-    }
-  }
-
-  const savedTheme = localStorage.getItem("lokey-theme");
-  if (savedTheme === "light") {
-    applyTheme("light");
-  }
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      const isLight = root.getAttribute("data-theme") === "light";
-      const nextTheme = isLight ? "dark" : "light";
-      applyTheme(nextTheme);
-      localStorage.setItem("lokey-theme", nextTheme);
-    });
-  }
-
-  /* 2. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
+  /* 3. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
   function createLoginPromptModal() {
     const backdrop = document.createElement("div");
     backdrop.className = "lokey-modal-backdrop";
@@ -386,7 +254,7 @@
 
   const loginModal = createLoginPromptModal();
 
-  /* 3. Nút Login / Tài khoản trên Header mọi trang */
+  /* 4. Nút Login / Tài khoản trên Header mọi trang */
   function ensureHeaderAuthSlot() {
     let slot = document.getElementById("headerAuthSlot");
     if (!slot) {
@@ -463,7 +331,7 @@
       return null;
     });
 
-  /* 4. Trang đăng nhập / đăng ký riêng (login.html) */
+  /* 5. Trang đăng nhập / đăng ký riêng (login.html) */
   if (page === "login") {
     const tabLoginBtn = document.getElementById("tabLoginMode");
     const tabRegisterBtn = document.getElementById("tabRegisterMode");
@@ -593,7 +461,7 @@
     }
   }
 
-  /* 5. Hộp Feed chìm trên Trang chủ + thả cảm xúc */
+  /* 6. Hộp Feed chìm trên Trang chủ + thả cảm xúc */
   if (page === "home") {
     const feedDateEl = document.getElementById("homeFeedDate");
     const feedContentEl = document.getElementById("homeFeedContent");
@@ -757,8 +625,8 @@
     })();
   }
 
-  /* 6. Nạp danh sách bài viết từ data/posts/ */
-  const POST_IDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  /* 7. Nạp danh sách bài viết tự động từ data/posts/index.json + fallback 1..30 */
+  const DEFAULT_POST_IDS = Array.from({ length: 30 }, (_, i) => String(i + 1));
 
   function parseDateVN(dateStr) {
     if (!dateStr) return 0;
@@ -770,8 +638,30 @@
   }
 
   async function fetchAllPosts() {
+    const idSet = new Set(DEFAULT_POST_IDS);
+
+    try {
+      const idxRes = await fetch("data/posts/index.json", { cache: "no-store" });
+      if (idxRes.ok) {
+        const idxData = await idxRes.json();
+        if (idxData && Array.isArray(idxData.ids)) {
+          idxData.ids.forEach((rawId) => {
+            const cleanId = String(rawId || "").trim();
+            if (cleanId) idSet.add(cleanId);
+          });
+        }
+      }
+    } catch {
+      /* Dùng dải mặc định nếu chưa có data/posts/index.json */
+    }
+
+    const urlId = new URLSearchParams(window.location.search).get("id");
+    if (urlId && urlId.trim()) {
+      idSet.add(urlId.trim());
+    }
+
     const results = await Promise.all(
-      POST_IDS.map(async (id) => {
+      Array.from(idSet).map(async (id) => {
         try {
           const res = await fetch(`data/posts/${encodeURIComponent(id)}.json`, {
             cache: "no-store"
@@ -808,7 +698,7 @@
     `;
   }
 
-  /* 7. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
+  /* 8. Hiệu ứng nghiêng 3D, ánh sáng, gợn sóng & mờ cận */
   function attachSpatialEffects(grids) {
     if (!grids.length) return;
 
@@ -960,7 +850,7 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 8. Phòng chat thời gian thực */
+  /* 9. Phòng chat thời gian thực */
   if (page === "chat") {
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
