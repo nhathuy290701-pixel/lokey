@@ -1,4 +1,68 @@
 content:
+  - name: posts
+    label: Bài viết & Trick
+    path: data/posts
+    type: collection
+    format: json
+    filename: "{fields.id}.json"
+    fields:
+      - name: id
+        label: ID bài viết (số thứ tự 1, 2, 3...)
+        type: string
+        required: true
+      - name: kind
+        label: Phân loại (post hoặc trick)
+        type: select
+        options:
+          values:
+            - post
+            - trick
+        default: post
+      - name: title
+        label: Tiêu đề bài viết
+        type: string
+        required: true
+      - name: summary
+        label: Tóm tắt ngắn (hiện trên thẻ bài)
+        type: text
+        required: true
+      - name: category
+        label: Nhãn danh mục (ví dụ Post, Trick, UI, Tool...)
+        type: string
+        default: Post
+      - name: date
+        label: Ngày đăng (dd/mm/yyyy)
+        type: string
+        required: true
+      - name: paragraphs
+        label: Nội dung bài viết (bấm + để thêm từng đoạn văn)
+        type: text
+        list: true
+
+  - name: home_feed
+    label: LoKey Feed (Trang chủ)
+    path: data/feed.json
+    type: file
+    format: json
+    fields:
+      - name: items
+        label: Danh sách dòng trạng thái Feed
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Mã Feed (f1, f2, f3... không trùng nhau để giữ lượt thả cảm xúc)
+            type: string
+            required: true
+          - name: date
+            label: Ngày đăng (dd/mm/yyyy)
+            type: string
+            required: true
+          - name: content
+            label: Nội dung dòng trạng thái
+            type: text
+            required: true
+
   - name: pages_list
     label: Danh sách slug trang
     path: data/pages/index.json
@@ -18,7 +82,7 @@ content:
     filename: "{fields.slug}.json"
     fields:
       - name: slug
-        label: Slug (ví dụ gioi-thieu)
+        label: Slug (đường dẫn trang mới, ví dụ gioi-thieu)
         type: string
         required: true
       - name: label
