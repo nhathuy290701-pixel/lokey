@@ -474,22 +474,29 @@
     const reactionsWrapEl = document.getElementById("homeFeedReactions");
 
     const feedContainer =
-      (feedContentEl && feedContentEl.closest("section, article, .feed-box, .home-feed-card")) ||
-      (reactionsWrapEl && reactionsWrapEl.closest("section, article, .feed-box, .home-feed-card"));
+      (feedContentEl && feedContentEl.closest(".feed-box, .home-feed-card, article, section")) ||
+      (reactionsWrapEl && reactionsWrapEl.closest(".feed-box, .home-feed-card, article, section"));
 
     let spotlightEl = document.getElementById("homeLatestSpotlight");
-    if (!spotlightEl && feedContainer && feedContainer.parentElement) {
-      const splitWrap = document.createElement("div");
-      splitWrap.className = "home-top-split";
+    if (feedContainer && feedContainer.parentElement) {
+      let splitWrap = feedContainer.closest(".home-top-split");
+      if (!splitWrap) {
+        splitWrap = document.createElement("div");
+        splitWrap.className = "home-top-split";
+        feedContainer.parentElement.insertBefore(splitWrap, feedContainer);
+        splitWrap.appendChild(feedContainer);
+      }
 
-      spotlightEl = document.createElement("a");
-      spotlightEl.id = "homeLatestSpotlight";
-      spotlightEl.className = "latest-spotlight-box";
-      spotlightEl.href = "post.html?id=1";
+      if (!spotlightEl) {
+        spotlightEl = document.createElement("a");
+        spotlightEl.id = "homeLatestSpotlight";
+        spotlightEl.className = "latest-spotlight-box";
+        spotlightEl.href = "post.html?id=1";
+      }
 
-      feedContainer.parentElement.insertBefore(splitWrap, feedContainer);
-      splitWrap.appendChild(feedContainer);
-      splitWrap.appendChild(spotlightEl);
+      if (spotlightEl.parentElement !== splitWrap) {
+        splitWrap.appendChild(spotlightEl);
+      }
     }
 
     renderHomeLatestSpotlight = (latestPost) => {
@@ -498,8 +505,11 @@
         spotlightEl.href = "posts.html";
         spotlightEl.innerHTML = `
           <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
-          <h2 class="spotlight-title">Chưa có bài viết mới</h2>
-          <p class="spotlight-summary">Thêm bài viết trên Pages CMS để hiển thị tại đây.</p>
+          <div>
+            <h2 class="spotlight-title">Chưa có bài viết mới</h2>
+            <p class="spotlight-summary">Thêm bài viết trên Pages CMS để hiển thị tại đây.</p>
+          </div>
+          <div class="spotlight-meta"></div>
         `;
         return;
       }
