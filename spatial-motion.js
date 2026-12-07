@@ -11,7 +11,7 @@
   const urlParams = new URLSearchParams(window.location.search);
   const currentSlug = (urlParams.get("slug") || "").trim();
 
-  /* Cấu hình Firebase dùng chung cho toàn site */
+  /* Cấu hình Firebase dùng chung cho Auth, Reactions & Chat */
   const firebaseConfig = {
     apiKey: "AIzaSyCAqY8s4Hnb_cgbKH4vdhK7NU-MjPzjUBk",
     authDomain: "lokey-chat.firebaseapp.com",
@@ -103,20 +103,66 @@
     `;
   }
 
-  /* Render thanh điều hướng & nổi bật mục đang chọn */
-  function renderNavLinks(dynamicPagesMap = {}) {
+  /* Nạp dữ liệu trang từ Pages CMS (data/pages/index.json + data/pages/<slug>.json) */
+  async function fetchCmsPages() {
+    const candidateSlugs = new Set();
+
+    try {
+      const idxRes = await fetch("data/pages/index.json", { cache: "no-store" });
+      if (idxRes.ok) {
+        const idxData = await idxRes.json();
+        if (idxData && Array.isArray(idxData.slugs)) {
+          idxData.slugs.forEach((s) => {
+            const clean = sanitizeSlug(s);
+            if (clean) candidateSlugs.add(clean);
+          });
+        }
+      }
+    } catch {
+      /* Bỏ qua nếu chưa có data/pages/index.json */
+    }
+
+    const urlSlugClean = sanitizeSlug(currentSlug);
+    if (urlSlugClean) {
+      candidateSlugs.add(urlSlugClean);
+    }
+
+    const results = await Promise.all(
+      Array.from(candidateSlugs).map(async (slug) => {
+        try {
+          const res = await fetch(`data/pages/${encodeURIComponent(slug)}.json`, {
+            cache: "no-store"
+          });
+          if (!res.ok) return null;
+          const item = await res.json();
+          const cleanSlug = sanitizeSlug(item.slug || slug);
+          if (!cleanSlug) return null;
+          return [cleanSlug, { ...item, slug: cleanSlug }];
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const pagesMap = {};
+    results.filter(Boolean).forEach(([k, v]) => {
+      pagesMap[k] = v;
+    });
+    return pagesMap;
+  }
+
+  function renderNavLinks(pagesMap = {}) {
     let navContainer = document.getElementById("siteMainNav");
     if (!navContainer) {
       navContainer = document.querySelector(".site-header nav");
     }
     if (!navContainer) return;
 
-    const dynItems = Object.entries(dynamicPagesMap || {})
+    const dynItems = Object.entries(pagesMap || {})
       .map(([key, val]) => {
         if (!val || typeof val !== "object") return null;
         const slug = sanitizeSlug(val.slug || key);
-        if (!slug) return null;
-        if (val.showInNav === false) return null;
+        if (!slug || val.showInNav === false) return null;
         const label = String(val.label || val.title || slug).trim();
         const order = Number.isFinite(Number(val.order)) ? Number(val.order) : 100;
         return {
@@ -145,7 +191,52 @@
       .join("");
   }
 
+  function renderDynamicPageContent(pagesMap = {}) {
+    if (page !== "dynamic-page") return;
+    const titleEl = document.getElementById("dynPageTitle");
+    const subEl = document.getElementById("dynPageSubtitle");
+    const tagEl = document.getElementById("dynPageTag");
+    const bodyEl = document.getElementById("dynPageBody");
+
+    const cleanSlug = sanitizeSlug(currentSlug);
+    const pageData = cleanSlug ? pagesMap[cleanSlug] : null;
+
+    if (!pageData) {
+      if (titleEl) titleEl.textContent = "Không tìm thấy trang";
+      if (subEl) subEl.textContent = "Trang này chưa được khai báo hoặc chưa tồn tại trong data/pages/.";
+      if (bodyEl) bodyEl.innerHTML = `<p><a href="index.html" class="back-link">← Quay về trang chủ</a></p>`;
+      return;
+    }
+
+    const title = pageData.title || pageData.label || cleanSlug;
+    document.title = `${title} — LoKey`;
+    if (tagEl) tagEl.textContent = pageData.tag || `LOKEY · ${String(cleanSlug).toUpperCase()}`;
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = pageData.subtitle || "";
+
+    if (bodyEl) {
+      if (Array.isArray(pageData.paragraphs)) {
+        bodyEl.innerHTML = pageData.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      } else if (typeof pageData.content === "string" && pageData.content.trim()) {
+        bodyEl.innerHTML = pageData.content
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((p) => `<p>${escapeHtml(p)}</p>`)
+          .join("");
+      } else {
+        bodyEl.innerHTML = "";
+      }
+    }
+  }
+
   renderNavLinks({});
+
+  (async () => {
+    const pagesMap = await fetchCmsPages();
+    renderNavLinks(pagesMap);
+    renderDynamicPageContent(pagesMap);
+  })();
 
   /* Tự động nạp Firebase SDK (App + Auth + Database) */
   function loadScriptOnce(src) {
@@ -169,7 +260,7 @@
     if (!window.firebase.auth) {
       await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
     }
-    if (!window.firebase.database) {
+    if ((page === "home" || page === "chat") && !window.firebase.database) {
       await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");
     }
     if (!window.firebase.apps.length) {
@@ -356,49 +447,6 @@
 
   renderHeaderAuth(null);
 
-  /* Render nội dung cho trang động page.html?slug=... */
-  function renderDynamicPageContent(pagesMap = {}) {
-    if (page !== "dynamic-page") return;
-    const titleEl = document.getElementById("dynPageTitle");
-    const subEl = document.getElementById("dynPageSubtitle");
-    const tagEl = document.getElementById("dynPageTag");
-    const bodyEl = document.getElementById("dynPageBody");
-
-    const cleanSlug = sanitizeSlug(currentSlug);
-    const matchedKey = Object.keys(pagesMap || {}).find(
-      (k) => sanitizeSlug((pagesMap[k] && pagesMap[k].slug) || k) === cleanSlug
-    );
-    const pageData = matchedKey ? pagesMap[matchedKey] : null;
-
-    if (!pageData) {
-      if (titleEl) titleEl.textContent = "Không tìm thấy trang";
-      if (subEl) subEl.textContent = "Trang này chưa được cấu hình trên Firebase hoặc đã bị xóa.";
-      if (bodyEl) bodyEl.innerHTML = `<p><a href="index.html" class="back-link">← Quay về trang chủ</a></p>`;
-      return;
-    }
-
-    const title = pageData.title || pageData.label || cleanSlug;
-    document.title = `${title} — LoKey`;
-    if (tagEl) tagEl.textContent = pageData.tag || `LOKEY · ${String(cleanSlug).toUpperCase()}`;
-    if (titleEl) titleEl.textContent = title;
-    if (subEl) subEl.textContent = pageData.subtitle || "";
-
-    if (bodyEl) {
-      if (Array.isArray(pageData.paragraphs)) {
-        bodyEl.innerHTML = pageData.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
-      } else if (typeof pageData.content === "string" && pageData.content.trim()) {
-        bodyEl.innerHTML = pageData.content
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((p) => `<p>${escapeHtml(p)}</p>`)
-          .join("");
-      } else {
-        bodyEl.innerHTML = "";
-      }
-    }
-  }
-
   const firebaseReadyPromise = ensureFirebaseReady()
     .then((app) => {
       if (app && window.firebase.auth) {
@@ -408,21 +456,10 @@
           authListeners.forEach((fn) => fn(user));
         });
       }
-      if (app && window.firebase.database) {
-        window.firebase
-          .database()
-          .ref("lokey/site_content/pages")
-          .on("value", (snap) => {
-            const pagesVal = snap.val() || {};
-            renderNavLinks(pagesVal);
-            renderDynamicPageContent(pagesVal);
-          });
-      }
       return app;
     })
     .catch((err) => {
       console.error("Lỗi khởi tạo Firebase:", err);
-      renderDynamicPageContent({});
       return null;
     });
 
