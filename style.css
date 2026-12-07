@@ -1307,3 +1307,28 @@ nav {
     transition-duration: 0.01ms !important;
   }
 }
+/* Giữ Footer luôn nằm dưới đáy màn hình khi trang ít nội dung */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.site-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.back-link {
+  display: none !important;
+}
