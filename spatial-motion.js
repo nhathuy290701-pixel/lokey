@@ -542,11 +542,14 @@
         curDy = dy;
         const dist = Math.hypot(dx, dy);
         const extraCord = Math.max(0, dy);
-        const angleRad = Math.atan2(-dx, Math.max(12, BASE_CORD + dy));
+
+        /* dx > 0 (kéo phải) -> đầu dưới dây phải nghiêng sang phải (rotate > 0)
+           dx < 0 (kéo trái)  -> đầu dưới dây phải nghiêng sang trái (rotate < 0) */
+        const angleRad = Math.atan2(dx, Math.max(14, BASE_CORD + Math.max(0, dy)));
         const angleDeg = Math.max(-42, Math.min(42, (angleRad * 180) / Math.PI));
 
         if (pivotArm) {
-          pivotArm.style.setProperty("--dx", `${(dx * 0.45).toFixed(1)}px`);
+          pivotArm.style.setProperty("--dx", `${(dx * 0.55).toFixed(1)}px`);
           pivotArm.style.setProperty("--dy", `${(dy * 0.25).toFixed(1)}px`);
           pivotArm.style.setProperty("--angle", `${angleDeg.toFixed(1)}deg`);
           pivotArm.style.setProperty("--cord-len", `${(BASE_CORD + extraCord * 0.65).toFixed(1)}px`);
