@@ -1,4 +1,15 @@
 content:
+  - name: posts_index
+    label: Danh sách ID bài viết
+    path: data/posts/index.json
+    type: file
+    format: json
+    fields:
+      - name: ids
+        label: Danh sách ID bài viết (ví dụ 1, 2, 3...)
+        type: string
+        list: true
+
   - name: posts
     label: Bài viết & Trick
     path: data/posts
@@ -7,7 +18,7 @@ content:
     filename: "{fields.id}.json"
     fields:
       - name: id
-        label: ID bài viết (số thứ tự 1, 2, 3...)
+        label: ID bài viết (khớp với Danh sách ID bài viết)
         type: string
         required: true
       - name: kind
@@ -27,7 +38,7 @@ content:
         type: text
         required: true
       - name: category
-        label: Nhãn danh mục (ví dụ Post, Trick, UI, Tool...)
+        label: Nhãn danh mục (ví dụ Post, Trick, UI...)
         type: string
         default: Post
       - name: date
@@ -51,7 +62,7 @@ content:
         list: true
         fields:
           - name: id
-            label: Mã Feed (f1, f2, f3... không trùng nhau để giữ lượt thả cảm xúc)
+            label: Mã Feed (f1, f2, f3... không trùng nhau)
             type: string
             required: true
           - name: date
@@ -62,52 +73,3 @@ content:
             label: Nội dung dòng trạng thái
             type: text
             required: true
-
-  - name: pages_list
-    label: Danh sách slug trang
-    path: data/pages/index.json
-    type: file
-    format: json
-    fields:
-      - name: slugs
-        label: Danh sách slug (mỗi dòng 1 slug, khớp tên file .json)
-        type: string
-        list: true
-
-  - name: pages
-    label: Trang mới (Menu & Nội dung)
-    path: data/pages
-    type: collection
-    format: json
-    filename: "{fields.slug}.json"
-    fields:
-      - name: slug
-        label: Slug (đường dẫn trang mới, ví dụ gioi-thieu)
-        type: string
-        required: true
-      - name: label
-        label: Tên hiển thị trên Header
-        type: string
-        required: true
-      - name: showInNav
-        label: Hiện trên thanh menu Header
-        type: boolean
-        default: true
-      - name: order
-        label: Thứ tự trên menu
-        type: number
-        default: 10
-      - name: tag
-        label: Nhãn đầu trang
-        type: string
-        default: LOKEY · PAGE
-      - name: title
-        label: Tiêu đề trang
-        type: string
-        required: true
-      - name: subtitle
-        label: Mô tả ngắn
-        type: string
-      - name: content
-        label: Nội dung trang (mỗi dòng là 1 đoạn)
-        type: text
