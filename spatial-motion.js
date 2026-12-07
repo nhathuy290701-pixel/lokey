@@ -917,12 +917,101 @@
 
   /* 9. Phòng chat thời gian thực */
   if (page === "chat") {
+    /* Inject style nới rộng khung chat & thanh cuộn chìm đẹp */
+    if (!document.getElementById("lokeyChatSubtleScrollStyle")) {
+      const st = document.createElement("style");
+      st.id = "lokeyChatSubtleScrollStyle";
+      st.textContent = `
+        body[data-page="chat"] .container,
+        body[data-page="chat"] .chat-shell,
+        body[data-page="chat"] .chat-card,
+        body[data-page="chat"] .chat-wrapper {
+          max-width: 1280px !important;
+          width: 100% !important;
+        }
+        body[data-page="chat"] #chatOnlineStatus,
+        body[data-page="chat"] .chat-status-bar,
+        body[data-page="chat"] .chat-topbar,
+        body[data-page="chat"] .chat-header {
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+        body[data-page="chat"] #chatMessages,
+        body[data-page="chat"] .chat-messages {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-height: 460px;
+          max-height: 62vh;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+        }
+        body[data-page="chat"] #chatMessages::-webkit-scrollbar,
+        body[data-page="chat"] .chat-messages::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+        }
+        body[data-page="chat"] #chatMessages::-webkit-scrollbar-track,
+        body[data-page="chat"] .chat-messages::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        body[data-page="chat"] #chatMessages::-webkit-scrollbar-thumb,
+        body[data-page="chat"] .chat-messages::-webkit-scrollbar-thumb {
+          background: rgba(148, 163, 184, 0.22);
+          border-radius: 999px;
+        }
+        body[data-page="chat"] #chatMessages:hover::-webkit-scrollbar-thumb,
+        body[data-page="chat"] .chat-messages:hover::-webkit-scrollbar-thumb {
+          background: rgba(148, 163, 184, 0.38);
+        }
+        :root[data-theme="light"] body[data-page="chat"] #chatMessages,
+        :root[data-theme="light"] body[data-page="chat"] .chat-messages {
+          scrollbar-color: rgba(71, 85, 105, 0.2) transparent;
+        }
+        :root[data-theme="light"] body[data-page="chat"] #chatMessages::-webkit-scrollbar-thumb,
+        :root[data-theme="light"] body[data-page="chat"] .chat-messages::-webkit-scrollbar-thumb {
+          background: rgba(71, 85, 105, 0.2);
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
     const messagesEl = document.getElementById("chatMessages");
     const formEl = document.getElementById("chatForm");
     const inputEl = document.getElementById("chatMessageInput");
     const noteEl = document.getElementById("chatModeNote");
     const statusEl = document.getElementById("chatOnlineStatus");
     const userSummaryEl = document.getElementById("chatUserSummary");
+
+    /* Bỏ dòng "Phòng trò chuyện trực tuyến theo thời gian thực." */
+    if (noteEl) {
+      noteEl.textContent = "";
+      noteEl.style.display = "none";
+      noteEl.remove();
+    }
+
+    /* Bỏ dòng "LOKEY (KTO) (huyvoixt@gmail.com)" */
+    if (userSummaryEl) {
+      userSummaryEl.textContent = "";
+      userSummaryEl.style.display = "none";
+      userSummaryEl.remove();
+    }
+
+    /* Nới rộng khung chat & thanh trạng thái */
+    const chatBox =
+      (messagesEl && messagesEl.closest(".chat-card, .chat-box, .chat-panel, .chat-container, .chat-shell, section, article")) ||
+      null;
+    if (chatBox) {
+      chatBox.style.maxWidth = "none";
+      chatBox.style.width = "100%";
+      if (chatBox.parentElement) {
+        chatBox.parentElement.style.maxWidth = "1280px";
+        chatBox.parentElement.style.width = "100%";
+      }
+    }
+    if (statusEl) {
+      statusEl.style.width = "100%";
+      statusEl.style.maxWidth = "100%";
+    }
 
     const emojiToggleEl = document.getElementById("chatEmojiToggle");
     const emojiPickerEl = document.getElementById("chatEmojiPicker");
@@ -1060,11 +1149,6 @@
     }
 
     onGlobalAuthChange((user) => {
-      if (userSummaryEl) {
-        userSummaryEl.textContent = user
-          ? `${getDisplayName(user)} (${user.email || ""})`
-          : "Chế độ khách (Đăng nhập để gửi tin nhắn)";
-      }
       if (inputEl) {
         inputEl.placeholder = user
           ? "Nhập tin nhắn và nhấn Enter..."
@@ -1136,9 +1220,6 @@
       if (!app || !window.firebase.database) return;
       dbRef = window.firebase.database().ref("lokey/room/messages");
 
-      if (noteEl) {
-        noteEl.textContent = "Phòng trò chuyện trực tuyến theo thời gian thực.";
-      }
       if (statusEl) {
         statusEl.textContent = "Real-time trực tuyến";
       }
