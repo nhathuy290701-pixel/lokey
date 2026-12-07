@@ -461,7 +461,7 @@
     }
   }
 
-  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) + Dây kéo đèn vàng trên Trang chủ */
+  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) + Đèn kéo tỏa sáng từ đầu bóng */
   let renderHomeLatestSpotlight = null;
 
   if (page === "home") {
@@ -499,69 +499,120 @@
       }
     }
 
-    /* Dây kéo bật/tắt ánh đèn vàng cho hộp Feed */
     if (feedContainer && !feedContainer.querySelector(".lamp-pull-wrap")) {
       const pullWrap = document.createElement("div");
       pullWrap.className = "lamp-pull-wrap";
       pullWrap.setAttribute("role", "button");
       pullWrap.setAttribute("tabindex", "0");
-      pullWrap.setAttribute("aria-label", "Kéo hoặc bấm để bật tắt đèn vàng Feed");
+      pullWrap.setAttribute("aria-label", "Kéo đầu bóng mọi phía trong tầm với để bật tắt và chiếu đèn Feed");
       pullWrap.innerHTML = `
         <span class="lamp-socket-cap" aria-hidden="true"></span>
-        <span class="lamp-pull-cord" aria-hidden="true"></span>
-        <span class="lamp-pull-knob" aria-hidden="true"></span>
+        <span class="lamp-pivot-arm" aria-hidden="true">
+          <span class="lamp-pull-cord"></span>
+          <span class="lamp-pull-knob"></span>
+        </span>
       `;
       feedContainer.appendChild(pullWrap);
 
+      const pivotArm = pullWrap.querySelector(".lamp-pivot-arm");
+      const knobEl = pullWrap.querySelector(".lamp-pull-knob");
+
+      const MAX_REACH = 36;
+      const BASE_CORD = 34;
+
       let lampOn = localStorage.getItem("lokey-feed-lamp") === "on";
-      function syncLampState(animateSnap = false) {
+      let curDx = 0;
+      let curDy = 0;
+
+      function syncLightOriginFromBulb() {
+        if (!knobEl || !feedContainer) return;
+        const boxRect = feedContainer.getBoundingClientRect();
+        const knobRect = knobEl.getBoundingClientRect();
+        if (!boxRect.width || !boxRect.height) return;
+
+        const cx = knobRect.left + knobRect.width / 2 - boxRect.left;
+        const cy = knobRect.top + knobRect.height / 2 - boxRect.top;
+
+        feedContainer.style.setProperty("--bulb-lx", `${cx.toFixed(1)}px`);
+        feedContainer.style.setProperty("--bulb-ly", `${cy.toFixed(1)}px`);
+      }
+
+      function applyCordPose(dx, dy) {
+        curDx = dx;
+        curDy = dy;
+        const dist = Math.hypot(dx, dy);
+        const extraCord = Math.max(0, dy);
+        const angleRad = Math.atan2(dx, Math.max(12, BASE_CORD + dy));
+        const angleDeg = Math.max(-42, Math.min(42, (angleRad * 180) / Math.PI));
+
+        if (pivotArm) {
+          pivotArm.style.setProperty("--dx", `${(dx * 0.25).toFixed(1)}px`);
+          pivotArm.style.setProperty("--dy", `${(dy * 0.15).toFixed(1)}px`);
+          pivotArm.style.setProperty("--angle", `${angleDeg.toFixed(1)}deg`);
+          pivotArm.style.setProperty("--cord-len", `${(BASE_CORD + extraCord * 0.65).toFixed(1)}px`);
+        }
+
+        const pullRatio = Math.min(1, dist / MAX_REACH);
+        feedContainer.style.setProperty("--bulb-spread", `${(240 + pullRatio * 95).toFixed(0)}px`);
+        requestAnimationFrame(syncLightOriginFromBulb);
+      }
+
+      function syncLampState() {
         feedContainer.classList.toggle("is-lamp-on", lampOn);
         pullWrap.setAttribute("aria-pressed", String(lampOn));
-        pullWrap.style.setProperty("--pull-y", "0px");
-        if (animateSnap) {
-          pullWrap.classList.remove("is-snapping");
-          void pullWrap.offsetWidth;
-          pullWrap.classList.add("is-snapping");
-        }
+        applyCordPose(0, 0);
       }
-      syncLampState(false);
+
+      syncLampState();
+      window.addEventListener("resize", syncLightOriginFromBulb);
 
       function toggleLamp() {
         lampOn = !lampOn;
         localStorage.setItem("lokey-feed-lamp", lampOn ? "on" : "off");
-        syncLampState(true);
+        syncLampState();
       }
 
-      let dragStartY = null;
-      let draggedDistance = 0;
+      let startX = null;
+      let startY = null;
+      let maxMoved = 0;
 
       pullWrap.addEventListener("pointerdown", (e) => {
-        dragStartY = e.clientY;
-        draggedDistance = 0;
+        startX = e.clientX;
+        startY = e.clientY;
+        maxMoved = 0;
         pullWrap.classList.add("is-dragging");
         pullWrap.setPointerCapture(e.pointerId);
       });
 
       pullWrap.addEventListener("pointermove", (e) => {
-        if (dragStartY === null) return;
-        const delta = Math.max(0, Math.min(34, e.clientY - dragStartY));
-        draggedDistance = Math.max(draggedDistance, delta);
-        pullWrap.style.setProperty("--pull-y", `${delta.toFixed(1)}px`);
+        if (startX === null || startY === null) return;
+        const rawDx = e.clientX - startX;
+        const rawDy = e.clientY - startY;
+        const dist = Math.hypot(rawDx, rawDy);
+        maxMoved = Math.max(maxMoved, dist);
+
+        if (dist > MAX_REACH && dist > 0) {
+          const scale = MAX_REACH / dist;
+          applyCordPose(rawDx * scale, rawDy * scale);
+        } else {
+          applyCordPose(rawDx, rawDy);
+        }
       });
 
-      function finishPull() {
-        if (dragStartY === null) return;
-        const shouldToggle = draggedDistance >= 12 || draggedDistance < 4;
-        dragStartY = null;
+      function releasePull() {
+        if (startX === null || startY === null) return;
+        const pulledEnough = Math.hypot(curDx, curDy) >= 12 || maxMoved < 4;
+        startX = null;
+        startY = null;
         pullWrap.classList.remove("is-dragging");
-        pullWrap.style.setProperty("--pull-y", "0px");
-        if (shouldToggle) {
+        applyCordPose(0, 0);
+        if (pulledEnough) {
           toggleLamp();
         }
       }
 
-      pullWrap.addEventListener("pointerup", finishPull);
-      pullWrap.addEventListener("pointercancel", finishPull);
+      pullWrap.addEventListener("pointerup", releasePull);
+      pullWrap.addEventListener("pointercancel", releasePull);
       pullWrap.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
