@@ -1332,3 +1332,83 @@ body > main {
 .back-link {
   display: none !important;
 }
+/* Lưới 2 cột 4 : 6 cho khu vực Feed & New Post trên trang chủ */
+.home-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.home-feed-col,
+.home-posts-col {
+  min-width: 0;
+}
+
+/* Cột Feed: giữ nét chìm dịu, tinh tế */
+.home-feed-col .feed-box,
+.home-feed-col .home-feed-card {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+}
+
+/* Cột New Post: hộp nổi trái ngược dịu với Feed nhưng không lấn át */
+.home-posts-col .post-grid,
+.home-posts-col .home-new-posts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.home-posts-col .post-card {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(168, 196, 255, 0.16);
+  border-radius: 16px;
+  box-shadow:
+    0 10px 24px -12px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.28s ease,
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.home-posts-col .post-card:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(168, 196, 255, 0.28);
+  box-shadow:
+    0 14px 28px -12px rgba(2, 6, 23, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Chế độ Sáng (Light theme) vẫn giữ tương phản dịu mắt */
+html[data-theme="light"] .home-feed-col .feed-box,
+html[data-theme="light"] .home-feed-col .home-feed-card {
+  background: rgba(15, 23, 42, 0.025);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .home-posts-col .post-card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow:
+    0 8px 20px -10px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .home-posts-col .post-card:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+/* Responsive trên màn hình nhỏ */
+@media (max-width: 860px) {
+  .home-split-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
