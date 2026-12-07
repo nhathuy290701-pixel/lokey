@@ -1255,3 +1255,136 @@ body[data-page="home"] .spotlight-meta {
     max-width: 90%;
   }
 }
+/* ==========================================================================
+   LoKey Pull-Chain Warm Lamp for Feed Box
+   ========================================================================== */
+
+body[data-page="home"] .home-top-split .feed-box,
+body[data-page="home"] .home-top-split .home-feed-card {
+  position: relative;
+  overflow: visible;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+/* Lớp ánh sáng vàng ấm lan tỏa bên trong hộp Feed khi bật đèn */
+body[data-page="home"] .feed-box.is-lamp-on,
+body[data-page="home"] .home-feed-card.is-lamp-on {
+  background:
+    radial-gradient(circle at 82% 8%, rgba(251, 191, 36, 0.22), transparent 58%),
+    radial-gradient(circle at 30% 25%, rgba(245, 158, 11, 0.12), transparent 70%),
+    rgba(28, 23, 16, 0.72) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  box-shadow:
+    0 12px 32px -12px rgba(245, 158, 11, 0.22),
+    inset 0 0 28px rgba(251, 191, 36, 0.12) !important;
+}
+
+html[data-theme="light"] body[data-page="home"] .feed-box.is-lamp-on,
+html[data-theme="light"] body[data-page="home"] .home-feed-card.is-lamp-on {
+  background:
+    radial-gradient(circle at 82% 8%, rgba(251, 191, 36, 0.28), transparent 60%),
+    rgba(255, 251, 235, 0.92) !important;
+  border-color: rgba(217, 119, 6, 0.34) !important;
+  box-shadow:
+    0 12px 28px -12px rgba(217, 119, 6, 0.2),
+    inset 0 0 22px rgba(251, 191, 36, 0.16) !important;
+}
+
+body[data-page="home"] .feed-box.is-lamp-on .feed-pulse,
+body[data-page="home"] .home-feed-card.is-lamp-on .feed-pulse {
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+}
+
+body[data-page="home"] .feed-box.is-lamp-on .react-pill.is-reacted,
+body[data-page="home"] .home-feed-card.is-lamp-on .react-pill.is-reacted {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.18);
+}
+
+/* Cụm dây kéo đèn đặt ngay góc trên phải vùng đánh dấu */
+.lamp-pull-wrap {
+  --pull-y: 0px;
+  position: absolute;
+  top: -6px;
+  right: 22px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.lamp-pull-wrap:active {
+  cursor: grabbing;
+}
+
+.lamp-socket-cap {
+  width: 14px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  border: 1px solid rgba(226, 232, 240, 0.25);
+}
+
+.lamp-pull-cord {
+  width: 2px;
+  height: calc(34px + var(--pull-y));
+  background: linear-gradient(
+    to bottom,
+    rgba(226, 232, 240, 0.32),
+    rgba(251, 191, 36, 0.72)
+  );
+  transition: height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lamp-pull-wrap.is-dragging .lamp-pull-cord {
+  transition: none;
+}
+
+.lamp-pull-knob {
+  width: 11px;
+  height: 15px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde68a, #f59e0b);
+  border: 1px solid rgba(254, 243, 199, 0.7);
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+  transform: translateY(0);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.lamp-pull-wrap.is-dragging .lamp-pull-knob {
+  transition: none;
+}
+
+.is-lamp-on .lamp-pull-knob {
+  box-shadow:
+    0 0 14px rgba(251, 191, 36, 0.85),
+    0 4px 12px rgba(245, 158, 11, 0.45);
+}
+
+.lamp-pull-wrap.is-snapping .lamp-pull-cord,
+.lamp-pull-wrap.is-snapping .lamp-pull-knob {
+  animation: cordSwing 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cordSwing {
+  0% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(9deg);
+  }
+  65% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
