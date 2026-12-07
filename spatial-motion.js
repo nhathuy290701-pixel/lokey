@@ -461,7 +461,9 @@
     }
   }
 
-  /* 6. Hộp Feed chìm trên Trang chủ (lưới 4:6 cùng New Post) + thả cảm xúc */
+  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) trên Trang chủ */
+  let renderHomeLatestSpotlight = null;
+
   if (page === "home") {
     const feedDateEl = document.getElementById("homeFeedDate");
     const feedContentEl = document.getElementById("homeFeedContent");
@@ -470,29 +472,54 @@
     const feedPrevBtn = document.getElementById("feedPrevBtn");
     const feedNextBtn = document.getElementById("feedNextBtn");
     const reactionsWrapEl = document.getElementById("homeFeedReactions");
-    const recentGridEl = document.getElementById("homeRecentGrid");
 
-    /* Bố trí Feed (4 phần) & New Post (6 phần) trên cùng một dòng lưới */
     const feedContainer =
       (feedContentEl && feedContentEl.closest("section, article, .feed-box, .home-feed-card")) ||
       (reactionsWrapEl && reactionsWrapEl.closest("section, article, .feed-box, .home-feed-card"));
-    const postsContainer =
-      (recentGridEl && recentGridEl.closest("section, .posts-section, .recent-posts")) || recentGridEl;
 
-    if (feedContainer && postsContainer && feedContainer !== postsContainer) {
-      feedContainer.classList.add("home-feed-col");
-      postsContainer.classList.add("home-posts-col");
+    let spotlightEl = document.getElementById("homeLatestSpotlight");
+    if (!spotlightEl && feedContainer && feedContainer.parentElement) {
+      const splitWrap = document.createElement("div");
+      splitWrap.className = "home-top-split";
 
-      if (feedContainer.parentElement === postsContainer.parentElement) {
-        feedContainer.parentElement.classList.add("home-split-grid");
-      } else {
-        const splitWrap = document.createElement("div");
-        splitWrap.className = "home-split-grid";
-        feedContainer.parentElement.insertBefore(splitWrap, feedContainer);
-        splitWrap.appendChild(feedContainer);
-        splitWrap.appendChild(postsContainer);
-      }
+      spotlightEl = document.createElement("a");
+      spotlightEl.id = "homeLatestSpotlight";
+      spotlightEl.className = "latest-spotlight-box";
+      spotlightEl.href = "post.html?id=1";
+
+      feedContainer.parentElement.insertBefore(splitWrap, feedContainer);
+      splitWrap.appendChild(feedContainer);
+      splitWrap.appendChild(spotlightEl);
     }
+
+    renderHomeLatestSpotlight = (latestPost) => {
+      if (!spotlightEl) return;
+      if (!latestPost) {
+        spotlightEl.href = "posts.html";
+        spotlightEl.innerHTML = `
+          <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
+          <h2 class="spotlight-title">Chưa có bài viết mới</h2>
+          <p class="spotlight-summary">Thêm bài viết trên Pages CMS để hiển thị tại đây.</p>
+        `;
+        return;
+      }
+
+      spotlightEl.href = `post.html?id=${encodeURIComponent(latestPost.id)}`;
+      spotlightEl.innerHTML = `
+        <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
+        <div>
+          <h2 class="spotlight-title">${escapeHtml(latestPost.title)}</h2>
+          <p class="spotlight-summary">${escapeHtml(latestPost.summary)}</p>
+        </div>
+        <div class="spotlight-meta">
+          <span class="category-tag">${escapeHtml(
+            latestPost.category || (latestPost.kind === "trick" ? "Trick" : "Post")
+          )}</span>
+          <span class="dot">·</span>
+          <time>${escapeHtml(latestPost.date || "")}</time>
+        </div>
+      `;
+    };
 
     const REACTION_KEYS = ["like", "love", "haha", "sad", "fire"];
     let feedItems = [
@@ -827,6 +854,10 @@
     const allPosts = await fetchAllPosts();
 
     if (page === "home") {
+      if (typeof renderHomeLatestSpotlight === "function") {
+        renderHomeLatestSpotlight(allPosts[0] || null);
+      }
+
       const recentGrid = document.getElementById("homeRecentGrid");
       if (recentGrid) {
         const latestTwo = allPosts.slice(0, 2);
