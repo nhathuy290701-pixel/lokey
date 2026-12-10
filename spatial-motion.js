@@ -1,10 +1,10 @@
 (() => {
   /* 0. Danh sách Menu chuẩn dùng chung toàn site (URL sạch không đuôi .html) */
   const SITE_NAV_ITEMS = [
-    { href: "./", nav: "home", label: "Trang chủ" },
-    { href: "trick", nav: "trick", label: "Trick" },
-    { href: "posts", nav: "posts", label: "Post" },
-    { href: "chat", nav: "chat", label: "Chat" }
+    { href: "./", nav: "home", label: "Trang chủ", shortLabel: "Home", icon: "✦" },
+    { href: "trick", nav: "trick", label: "Trick", shortLabel: "Trick", icon: "⚡" },
+    { href: "posts", nav: "posts", label: "Post", shortLabel: "Post", icon: "◈" },
+    { href: "chat", nav: "chat", label: "Chat", shortLabel: "Chat", icon: "💬" }
   ];
 
   const page = document.body.dataset.page || "home";
@@ -95,6 +95,335 @@
       </footer>
     `;
   }
+
+  /* 0.5. Chế độ Mobile App-like: Bottom Navigation Bar + Cử chỉ vuốt một tay */
+  function initMobileAppExperience() {
+    if (!document.getElementById("lokeyMobileAppStyle")) {
+      const styleEl = document.createElement("style");
+      styleEl.id = "lokeyMobileAppStyle";
+      styleEl.textContent = `
+        .lokey-bottom-bar,
+        .lokey-swipe-pill,
+        .lokey-ptr-indicator {
+          display: none;
+        }
+
+        @media (max-width: 768px) {
+          body {
+            padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+            overscroll-behavior-y: contain;
+          }
+
+          .site-header .nav-right nav {
+            display: none !important;
+          }
+
+          .site-footer {
+            margin-bottom: 12px;
+          }
+
+          .lokey-bottom-bar {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            z-index: 90;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            padding: 6px;
+            border-radius: 20px;
+            background: rgba(13, 18, 32, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            backdrop-filter: blur(18px) saturate(160%);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            box-shadow:
+              0 14px 34px rgba(2, 6, 23, 0.55),
+              inset 0 1px 0 rgba(255, 255, 255, 0.08);
+          }
+
+          :root[data-theme="light"] .lokey-bottom-bar {
+            background: rgba(248, 251, 255, 0.88);
+            border-color: rgba(100, 116, 139, 0.2);
+            box-shadow:
+              0 12px 28px rgba(15, 23, 42, 0.12),
+              inset 0 1px 0 rgba(255, 255, 255, 0.8);
+          }
+
+          .lokey-bottom-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            min-height: 48px;
+            border-radius: 14px;
+            text-decoration: none;
+            color: rgba(203, 213, 225, 0.72);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            transition: transform 0.16s ease, color 0.2s ease, background-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          :root[data-theme="light"] .lokey-bottom-item {
+            color: rgba(51, 65, 85, 0.72);
+          }
+
+          .lokey-bottom-item:active {
+            transform: scale(0.93);
+          }
+
+          .lokey-bottom-icon {
+            font-size: 16px;
+            line-height: 1.1;
+          }
+
+          .lokey-bottom-item.is-active {
+            color: #f8fafc;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(56, 189, 248, 0.22));
+            box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.42);
+          }
+
+          :root[data-theme="light"] .lokey-bottom-item.is-active {
+            color: #1e293b;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.18));
+            box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.32);
+          }
+
+          /* Chỉ báo vuốt ngang chuyển tab */
+          .lokey-swipe-pill {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%) scale(0.85);
+            z-index: 95;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(129, 140, 248, 0.45);
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 600;
+            pointer-events: none;
+            opacity: 0;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: opacity 0.14s ease, transform 0.14s ease;
+          }
+
+          :root[data-theme="light"] .lokey-swipe-pill {
+            background: rgba(255, 255, 255, 0.92);
+            color: #0f172a;
+          }
+
+          .lokey-swipe-pill.is-left {
+            left: 14px;
+          }
+
+          .lokey-swipe-pill.is-right {
+            right: 14px;
+          }
+
+          .lokey-swipe-pill.is-visible {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+          }
+
+          /* Chỉ báo kéo xuống để làm mới */
+          .lokey-ptr-indicator {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translate(-50%, -60px);
+            z-index: 96;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            pointer-events: none;
+            backdrop-filter: blur(12px);
+            transition: transform 0.18s ease, opacity 0.18s ease;
+            opacity: 0;
+          }
+
+          :root[data-theme="light"] .lokey-ptr-indicator {
+            background: rgba(255, 255, 255, 0.94);
+            color: #1e293b;
+          }
+
+          body[data-page="chat"] #chatMessages,
+          body[data-page="chat"] .chat-messages {
+            min-height: 52vh !important;
+            max-height: calc(100dvh - 245px) !important;
+          }
+        }
+      `;
+      document.head.appendChild(styleEl);
+    }
+
+    if (!document.querySelector(".lokey-bottom-bar")) {
+      const bottomBar = document.createElement("nav");
+      bottomBar.className = "lokey-bottom-bar";
+      bottomBar.setAttribute("aria-label", "Điều hướng nhanh di động");
+      bottomBar.innerHTML = SITE_NAV_ITEMS.map((item) => {
+        const isActive = page === item.nav;
+        return `
+          <a href="${item.href}" class="lokey-bottom-item${isActive ? " is-active" : ""}" data-bottom-nav="${item.nav}">
+            <span class="lokey-bottom-icon" aria-hidden="true">${item.icon}</span>
+            <span>${item.shortLabel}</span>
+          </a>
+        `;
+      }).join("");
+      document.body.appendChild(bottomBar);
+    }
+
+    const swipePill = document.createElement("div");
+    swipePill.className = "lokey-swipe-pill";
+    swipePill.setAttribute("aria-hidden", "true");
+    document.body.appendChild(swipePill);
+
+    const ptrPill = document.createElement("div");
+    ptrPill.className = "lokey-ptr-indicator";
+    ptrPill.setAttribute("aria-hidden", "true");
+    ptrPill.textContent = "↻ Thả để tải lại";
+    document.body.appendChild(ptrPill);
+
+    const currentIdx = SITE_NAV_ITEMS.findIndex((it) => it.nav === page);
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swipeMode = null; /* "horizontal" | "pull" | "ignored" */
+    let deltaX = 0;
+    let deltaY = 0;
+
+    function isInteractiveZone(target) {
+      if (!target) return false;
+      return Boolean(
+        target.closest(
+          "input, textarea, select, button, .chat-emoji-picker, .lokey-modal-backdrop, [data-no-swipe]"
+        )
+      );
+    }
+
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        if (window.innerWidth > 768 || e.touches.length !== 1) {
+          swipeMode = "ignored";
+          return;
+        }
+        if (isInteractiveZone(e.target)) {
+          swipeMode = "ignored";
+          return;
+        }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        deltaX = 0;
+        deltaY = 0;
+        swipeMode = null;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "touchmove",
+      (e) => {
+        if (swipeMode === "ignored" || e.touches.length !== 1) return;
+        deltaX = e.touches[0].clientX - touchStartX;
+        deltaY = e.touches[0].clientY - touchStartY;
+
+        if (!swipeMode) {
+          if (Math.abs(deltaX) > 16 && Math.abs(deltaX) > Math.abs(deltaY) * 1.35) {
+            swipeMode = "horizontal";
+          } else if (deltaY > 18 && window.scrollY <= 0 && Math.abs(deltaY) > Math.abs(deltaX) * 1.4) {
+            swipeMode = "pull";
+          } else if (Math.abs(deltaY) > 16) {
+            swipeMode = "ignored";
+          }
+        }
+
+        if (swipeMode === "horizontal") {
+          /* Vuốt sang trái (deltaX < 0) -> sang tab kế tiếp; vuốt sang phải (deltaX > 0) -> về tab trước */
+          const targetIdx =
+            page === "post"
+              ? deltaX > 0
+                ? 2
+                : -1
+              : currentIdx >= 0
+                ? deltaX < 0
+                  ? currentIdx + 1
+                  : currentIdx - 1
+                : -1;
+
+          const targetItem = SITE_NAV_ITEMS[targetIdx];
+          if (targetItem && Math.abs(deltaX) > 28) {
+            swipePill.classList.remove("is-left", "is-right");
+            if (deltaX > 0) {
+              swipePill.classList.add("is-left", "is-visible");
+              swipePill.textContent = `← ${targetItem.label}`;
+            } else {
+              swipePill.classList.add("is-right", "is-visible");
+              swipePill.textContent = `${targetItem.label} →`;
+            }
+          } else {
+            swipePill.classList.remove("is-visible");
+          }
+        } else if (swipeMode === "pull") {
+          const pullDist = Math.min(84, Math.max(0, deltaY));
+          if (pullDist > 24) {
+            ptrPill.style.opacity = "1";
+            ptrPill.style.transform = `translate(-50%, ${Math.round(pullDist * 0.55)}px)`;
+            ptrPill.textContent = pullDist >= 72 ? "↻ Thả tay để làm mới" : "↓ Kéo xuống làm mới";
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "touchend",
+      () => {
+        swipePill.classList.remove("is-visible");
+        ptrPill.style.opacity = "0";
+        ptrPill.style.transform = "translate(-50%, -60px)";
+
+        if (swipeMode === "horizontal" && Math.abs(deltaX) >= 82) {
+          if (page === "post" && deltaX > 0) {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              window.location.href = "posts";
+            }
+          } else if (currentIdx >= 0) {
+            const nextIdx = deltaX < 0 ? currentIdx + 1 : currentIdx - 1;
+            const nextItem = SITE_NAV_ITEMS[nextIdx];
+            if (nextItem) {
+              window.location.href = nextItem.href;
+            }
+          }
+        } else if (swipeMode === "pull" && deltaY >= 76 && window.scrollY <= 0) {
+          window.location.reload();
+        }
+
+        swipeMode = null;
+        deltaX = 0;
+        deltaY = 0;
+      },
+      { passive: true }
+    );
+  }
+
+  initMobileAppExperience();
 
   /* 1. Đổi chế độ Tối vũ trụ <-> Sáng sương lam + lưu lựa chọn */
   const toggleBtn = document.getElementById("themeToggle");
