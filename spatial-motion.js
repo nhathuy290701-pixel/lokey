@@ -1,10 +1,10 @@
 (() => {
-  /* 0. Danh sách Menu chuẩn dùng chung toàn site */
+  /* 0. Danh sách Menu chuẩn dùng chung toàn site (URL sạch không đuôi .html) */
   const SITE_NAV_ITEMS = [
-    { href: "index.html", nav: "home", label: "Trang chủ" },
-    { href: "trick.html", nav: "trick", label: "Trick" },
-    { href: "posts.html", nav: "posts", label: "Post" },
-    { href: "chat.html", nav: "chat", label: "Chat" }
+    { href: "./", nav: "home", label: "Trang chủ" },
+    { href: "trick", nav: "trick", label: "Trick" },
+    { href: "posts", nav: "posts", label: "Post" },
+    { href: "chat", nav: "chat", label: "Chat" }
   ];
 
   const page = document.body.dataset.page || "home";
@@ -51,7 +51,7 @@
     headerMount.outerHTML = `
       <header class="site-header">
         <div class="container nav-bar">
-          <a href="index.html" class="brand" aria-label="LoKey Trang chủ">
+          <a href="./" class="brand" aria-label="LoKey Trang chủ">
             <span class="brand-dots" aria-hidden="true">
               <span></span><span></span><span></span>
             </span>
@@ -62,7 +62,7 @@
             <nav aria-label="Điều hướng chính">${navHtml}</nav>
 
             <div class="header-auth-slot" id="headerAuthSlot">
-              <a href="login.html" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
+              <a href="login" class="header-login-btn" id="headerLoginBtn">Đăng nhập</a>
             </div>
 
             <button
@@ -182,14 +182,16 @@
   }
 
   function getCurrentRelativeReturnUrl() {
-    const file = window.location.pathname.split("/").pop() || "index.html";
-    return `${file}${window.location.search || ""}`;
+    const rawSegment = window.location.pathname.split("/").pop() || "";
+    const cleanSegment = rawSegment.replace(/\.html$/i, "");
+    const route = !cleanSegment || cleanSegment === "index" ? "./" : cleanSegment;
+    return `${route}${window.location.search || ""}`;
   }
 
   function buildLoginUrl() {
     const ret = getCurrentRelativeReturnUrl();
-    if (ret.startsWith("login.html")) return "login.html";
-    return `login.html?redirect=${encodeURIComponent(ret)}`;
+    if (ret === "login" || ret.startsWith("login?")) return "login";
+    return `login?redirect=${encodeURIComponent(ret)}`;
   }
 
   /* 3. Hộp thoại thông báo đẩy giữa màn hình (Đồng ý / Hủy bỏ) */
@@ -331,7 +333,7 @@
       return null;
     });
 
-  /* 5. Trang đăng nhập / đăng ký riêng (login.html) */
+  /* 5. Trang đăng nhập / đăng ký riêng (login) */
   if (page === "login") {
     const tabLoginBtn = document.getElementById("tabLoginMode");
     const tabRegisterBtn = document.getElementById("tabRegisterMode");
@@ -349,11 +351,13 @@
     const pageLogoutBtn = document.getElementById("authPageLogoutBtn");
 
     const params = new URLSearchParams(window.location.search);
-    const rawRedirect = params.get("redirect") || "index.html";
+    const rawRedirect = (params.get("redirect") || "./").replace(/\.html(?=$|\?)/i, "");
     const safeRedirect =
       rawRedirect && !rawRedirect.startsWith("http") && !rawRedirect.startsWith("//")
-        ? rawRedirect
-        : "index.html";
+        ? rawRedirect === "index"
+          ? "./"
+          : rawRedirect
+        : "./";
 
     if (backHomeBtn) backHomeBtn.href = safeRedirect;
 
@@ -491,7 +495,7 @@
         spotlightEl = document.createElement("a");
         spotlightEl.id = "homeLatestSpotlight";
         spotlightEl.className = "latest-spotlight-box";
-        spotlightEl.href = "post.html?id=1";
+        spotlightEl.href = "post?id=1";
       }
 
       if (spotlightEl.parentElement !== splitWrap) {
@@ -502,7 +506,7 @@
     renderHomeLatestSpotlight = (latestPost) => {
       if (!spotlightEl) return;
       if (!latestPost) {
-        spotlightEl.href = "posts.html";
+        spotlightEl.href = "posts";
         spotlightEl.innerHTML = `
           <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
           <div>
@@ -514,7 +518,7 @@
         return;
       }
 
-      spotlightEl.href = `post.html?id=${encodeURIComponent(latestPost.id)}`;
+      spotlightEl.href = `post?id=${encodeURIComponent(latestPost.id)}`;
       spotlightEl.innerHTML = `
         <span class="spotlight-badge">BÀI VIẾT MỚI NHẤT</span>
         <div>
@@ -747,7 +751,7 @@
 
   function renderCardHtml(item) {
     return `
-      <a href="post.html?id=${encodeURIComponent(item.id)}" class="post-card">
+      <a href="post?id=${encodeURIComponent(item.id)}" class="post-card">
         <h2 class="post-title">${escapeHtml(item.title)}</h2>
         <p class="post-summary">${escapeHtml(item.summary)}</p>
         <div class="card-meta">
@@ -859,6 +863,17 @@
     });
   }
 
+  /* Chuẩn hóa tự động mọi thẻ <a href="...html"> còn sót trong HTML sang URL sạch */
+  document.querySelectorAll("a[href]").forEach((anchor) => {
+    const href = anchor.getAttribute("href");
+    if (!href || href.startsWith("http") || href.startsWith("//") || href.startsWith("#")) return;
+    if (href === "index.html") {
+      anchor.setAttribute("href", "./");
+    } else if (/^[a-z0-9_-]+\.html($|\?|#)/i.test(href)) {
+      anchor.setAttribute("href", href.replace(/\.html(?=$|\?|#)/i, ""));
+    }
+  });
+
   /* Khởi tạo dữ liệu bài viết theo từng trang */
   (async () => {
     const allPosts = await fetchAllPosts();
@@ -917,7 +932,6 @@
 
   /* 9. Phòng chat thời gian thực */
   if (page === "chat") {
-    /* Inject style nới rộng khung chat & thanh cuộn chìm đẹp */
     if (!document.getElementById("lokeyChatSubtleScrollStyle")) {
       const st = document.createElement("style");
       st.id = "lokeyChatSubtleScrollStyle";
@@ -982,21 +996,18 @@
     const statusEl = document.getElementById("chatOnlineStatus");
     const userSummaryEl = document.getElementById("chatUserSummary");
 
-    /* Bỏ dòng "Phòng trò chuyện trực tuyến theo thời gian thực." */
     if (noteEl) {
       noteEl.textContent = "";
       noteEl.style.display = "none";
       noteEl.remove();
     }
 
-    /* Bỏ dòng "LOKEY (KTO) (huyvoixt@gmail.com)" */
     if (userSummaryEl) {
       userSummaryEl.textContent = "";
       userSummaryEl.style.display = "none";
       userSummaryEl.remove();
     }
 
-    /* Nới rộng khung chat & thanh trạng thái */
     const chatBox =
       (messagesEl && messagesEl.closest(".chat-card, .chat-box, .chat-panel, .chat-container, .chat-shell, section, article")) ||
       null;
