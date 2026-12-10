@@ -96,7 +96,7 @@
     `;
   }
 
-  /* Style chung cho Floating Reactions, Threaded Reply, @ Picker & Focus / Zen Mode */
+  /* Style chung cho Floating Reactions, Threaded Reply, @ Badge & Focus / Zen Mode */
   if (!document.getElementById("lokeyExtendedFeaturesStyle")) {
     const extStyle = document.createElement("style");
     extStyle.id = "lokeyExtendedFeaturesStyle";
@@ -138,8 +138,8 @@
       }
 
       .chat-msg.is-highlighted {
-        outline: 1px solid rgba(129, 140, 248, 0.75);
-        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+        outline: 1px solid rgba(129, 140, 248, 0.85);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
         transition: box-shadow 0.25s ease, outline-color 0.25s ease;
       }
 
@@ -155,7 +155,7 @@
         border: 0;
         background: transparent;
         color: inherit;
-        opacity: 0.62;
+        opacity: 0.65;
         font-size: 11px;
         font-weight: 600;
         cursor: pointer;
@@ -197,66 +197,64 @@
         text-overflow: ellipsis;
       }
 
-      .lokey-reply-composer-bar {
+      /* Chỉ hiện khi đang chủ động bấm "Trả lời" 1 tin nhắn */
+      .lokey-reply-active-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 8px 12px;
+        padding: 7px 12px;
         margin-bottom: 8px;
         border-radius: 12px;
-        background: rgba(99, 102, 241, 0.14);
-        border: 1px solid rgba(129, 140, 248, 0.32);
+        border-left: 3px solid rgba(129, 140, 248, 0.9);
+        background: rgba(15, 23, 42, 0.58);
         font-size: 12px;
       }
 
-      .lokey-reply-alert-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 9px 12px;
-        margin-bottom: 8px;
-        border-radius: 12px;
-        background: rgba(56, 189, 248, 0.14);
-        border: 1px solid rgba(56, 189, 248, 0.38);
-        font-size: 12px;
-        cursor: pointer;
+      :root[data-theme="light"] .lokey-reply-active-bar {
+        background: rgba(241, 245, 249, 0.9);
       }
 
-      .lokey-reply-composer-info {
+      .lokey-reply-active-info {
         min-width: 0;
         flex: 1;
       }
 
-      .lokey-reply-composer-label {
+      .lokey-reply-active-author {
         font-weight: 700;
         color: #c7d2fe;
       }
 
-      :root[data-theme="light"] .lokey-reply-composer-label {
+      :root[data-theme="light"] .lokey-reply-active-author {
         color: #3730a3;
       }
 
-      .lokey-reply-composer-snippet {
+      .lokey-reply-active-text {
         opacity: 0.78;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      .lokey-reply-cancel-btn {
+      .lokey-reply-close-btn {
         border: 0;
-        background: rgba(148, 163, 184, 0.18);
+        background: transparent;
         color: inherit;
-        border-radius: 8px;
-        padding: 4px 8px;
-        font-size: 11px;
-        font-weight: 600;
+        opacity: 0.7;
+        font-size: 14px;
+        line-height: 1;
+        padding: 4px 6px;
+        border-radius: 6px;
         cursor: pointer;
         flex-shrink: 0;
       }
 
+      .lokey-reply-close-btn:hover {
+        opacity: 1;
+        background: rgba(148, 163, 184, 0.18);
+      }
+
+      /* Nút @ kiểu Telegram cạnh nút Gửi */
       .lokey-at-btn {
         position: relative;
         display: inline-flex;
@@ -266,29 +264,32 @@
         height: 38px;
         padding: 0 10px;
         border-radius: 11px;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        background: rgba(15, 23, 42, 0.55);
-        color: inherit;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.45);
+        color: rgba(226, 232, 240, 0.78);
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
         flex-shrink: 0;
-        transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease;
+        transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
       }
 
       :root[data-theme="light"] .lokey-at-btn {
-        background: rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.75);
+        color: #334155;
       }
 
-      .lokey-at-btn:hover {
-        border-color: rgba(129, 140, 248, 0.6);
-        transform: translateY(-1px);
+      .lokey-at-btn.has-mention {
+        color: #ffffff;
+        border-color: rgba(56, 189, 248, 0.85);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.85), rgba(14, 165, 233, 0.85));
+        box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
       }
 
       .lokey-at-badge {
         position: absolute;
-        top: -5px;
-        right: -5px;
+        top: -6px;
+        right: -6px;
         min-width: 17px;
         height: 17px;
         padding: 0 4px;
@@ -301,47 +302,7 @@
         text-align: center;
       }
 
-      .lokey-at-popover {
-        position: relative;
-        margin-bottom: 8px;
-        padding: 8px;
-        border-radius: 12px;
-        background: rgba(15, 23, 42, 0.92);
-        border: 1px solid rgba(129, 140, 248, 0.36);
-        backdrop-filter: blur(14px);
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        max-height: 150px;
-        overflow-y: auto;
-      }
-
-      :root[data-theme="light"] .lokey-at-popover {
-        background: rgba(255, 255, 255, 0.96);
-      }
-
-      .lokey-at-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        background: rgba(99, 102, 241, 0.14);
-        color: inherit;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        max-width: 100%;
-      }
-
-      .lokey-at-chip span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 210px;
-      }
-
+      /* Focus / Zen Mode */
       .lokey-zen-toggle-btn {
         display: inline-flex;
         align-items: center;
@@ -604,7 +565,7 @@
           body[data-page="chat"] #chatMessages,
           body[data-page="chat"] .chat-messages {
             min-height: 52vh !important;
-            max-height: calc(100dvh - 245px) !important;
+            max-height: calc(100dvh - 230px) !important;
           }
         }
       `;
@@ -649,7 +610,7 @@
       if (!target) return false;
       return Boolean(
         target.closest(
-          "input, textarea, select, button, .chat-emoji-picker, .lokey-at-popover, .lokey-modal-backdrop, [data-no-swipe]"
+          "input, textarea, select, button, .chat-emoji-picker, .lokey-modal-backdrop, [data-no-swipe]"
         )
       );
     }
@@ -1704,7 +1665,7 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 9. Phòng chat thời gian thực + Threaded Reply + @ Picker + Bền vững chưa đọc */
+  /* 9. Phòng chat thời gian thực (Kiểu Telegram: chỉ hiện khi chủ động Trả lời + nút @ báo chưa đọc) */
   if (page === "chat") {
     if (!document.getElementById("lokeyChatSubtleScrollStyle")) {
       const st = document.createElement("style");
@@ -1799,8 +1760,8 @@
     }
 
     let activeReplyTarget = null;
-    let latestIncomingReplyMsg = null;
-    let unreadReplyCount = 0;
+    let unreadMentionMessages = [];
+    let cycleMentionIdx = 0;
 
     function getSeenSetKey(uid) {
       return `lokey-seen-replies-${uid || "guest"}`;
@@ -1820,53 +1781,47 @@
     function writeSeenReplyIds(uid, setObj) {
       if (!uid) return;
       try {
-        const trimmed = Array.from(setObj).slice(-250);
+        const trimmed = Array.from(setObj).slice(-300);
         localStorage.setItem(getSeenSetKey(uid), JSON.stringify(trimmed));
       } catch {
         /* Bỏ qua nếu bộ nhớ đầy */
       }
     }
 
-    const replyBarEl = document.createElement("div");
-    replyBarEl.className = "lokey-reply-composer-bar";
-    replyBarEl.hidden = true;
-    replyBarEl.innerHTML = `
-      <div class="lokey-reply-composer-info">
-        <div class="lokey-reply-composer-label" id="lokeyReplyTargetAuthor"></div>
-        <div class="lokey-reply-composer-snippet" id="lokeyReplyTargetText"></div>
+    function isMentioningCurrentUser(msg, user) {
+      if (!user || !msg || !msg.id) return false;
+      if (msg.uid === user.uid) return false;
+      const isDirectReplyToMe = Boolean(msg.replyTo && msg.replyTo.uid && msg.replyTo.uid === user.uid);
+      const displayName = getDisplayName(user);
+      const emailPrefix = user.email ? user.email.split("@")[0] : "";
+      const textLower = String(msg.text || "").toLowerCase();
+      const mentionsName = Boolean(displayName && textLower.includes(`@${displayName.toLowerCase()}`));
+      const mentionsEmail = Boolean(emailPrefix && textLower.includes(`@${emailPrefix.toLowerCase()}`));
+      return isDirectReplyToMe || mentionsName || mentionsEmail;
+    }
+
+    /* Thanh trích dẫn chỉ bật lên khi chủ động bấm "Trả lời" một tin nhắn */
+    const activeReplyBarEl = document.createElement("div");
+    activeReplyBarEl.className = "lokey-reply-active-bar";
+    activeReplyBarEl.hidden = true;
+    activeReplyBarEl.innerHTML = `
+      <div class="lokey-reply-active-info">
+        <div class="lokey-reply-active-author" id="lokeyReplyActiveAuthor"></div>
+        <div class="lokey-reply-active-text" id="lokeyReplyActiveText"></div>
       </div>
-      <button type="button" class="lokey-reply-cancel-btn" id="lokeyReplyCancelBtn">Hủy</button>
+      <button type="button" class="lokey-reply-close-btn" id="lokeyReplyCloseBtn" title="Hủy trả lời">✕</button>
     `;
 
-    const replyAlertBar = document.createElement("div");
-    replyAlertBar.className = "lokey-reply-alert-bar";
-    replyAlertBar.hidden = true;
-    replyAlertBar.innerHTML = `
-      <div class="lokey-reply-composer-info">
-        <div class="lokey-reply-composer-label" id="lokeyIncomingReplyTitle"></div>
-        <div class="lokey-reply-composer-snippet" id="lokeyIncomingReplyText"></div>
-      </div>
-      <button type="button" class="lokey-reply-cancel-btn" id="lokeyIncomingReplyDismiss">Đã xem</button>
-    `;
-
-    const atPopoverEl = document.createElement("div");
-    atPopoverEl.className = "lokey-at-popover";
-    atPopoverEl.hidden = true;
-
+    /* Nút @ gọn nằm sát nút Gửi */
     const atToggleBtn = document.createElement("button");
     atToggleBtn.type = "button";
     atToggleBtn.className = "lokey-at-btn";
     atToggleBtn.id = "chatAtToggleBtn";
-    atToggleBtn.title = "Nhắc hoặc trả lời nhanh";
+    atToggleBtn.title = "Xem tin @ hoặc được trả lời";
     atToggleBtn.innerHTML = `@<span class="lokey-at-badge" id="lokeyAtUnreadBadge" hidden>0</span>`;
 
-    if (messagesEl && messagesEl.parentElement) {
-      messagesEl.parentElement.insertBefore(replyAlertBar, messagesEl);
-    }
-
     if (formEl) {
-      formEl.parentElement.insertBefore(atPopoverEl, formEl);
-      formEl.parentElement.insertBefore(replyBarEl, formEl);
+      formEl.parentElement.insertBefore(activeReplyBarEl, formEl);
       const submitBtnEl = formEl.querySelector('button[type="submit"]');
       if (submitBtnEl) {
         formEl.insertBefore(atToggleBtn, submitBtnEl);
@@ -1875,172 +1830,66 @@
       }
     }
 
-    function updateAtBadge(count) {
-      const badgeEl = document.getElementById("lokeyAtUnreadBadge");
-      if (!badgeEl) return;
-      if (count > 0) {
-        badgeEl.hidden = false;
-        badgeEl.textContent = count > 99 ? "99+" : String(count);
-      } else {
-        badgeEl.hidden = true;
-        badgeEl.textContent = "0";
-      }
-    }
-
-    function syncIncomingReplyAlert(list) {
-      const titleEl = document.getElementById("lokeyIncomingReplyTitle");
-      const textEl = document.getElementById("lokeyIncomingReplyText");
-
-      if (!globalUser || !Array.isArray(list) || !list.length) {
-        latestIncomingReplyMsg = null;
-        unreadReplyCount = 0;
-        replyAlertBar.hidden = true;
-        updateAtBadge(0);
-        return;
-      }
-
-      const seenSet = readSeenReplyIds(globalUser.uid);
-      const unreadReplies = list.filter(
-        (m) =>
-          m &&
-          m.id &&
-          m.uid !== globalUser.uid &&
-          m.replyTo &&
-          m.replyTo.uid === globalUser.uid &&
-          !seenSet.has(String(m.id))
-      );
-
-      unreadReplyCount = unreadReplies.length;
-      updateAtBadge(unreadReplyCount);
-
-      if (!unreadReplies.length) {
-        latestIncomingReplyMsg = null;
-        replyAlertBar.hidden = true;
-        return;
-      }
-
-      latestIncomingReplyMsg = unreadReplies[unreadReplies.length - 1];
-      replyAlertBar.hidden = false;
-      if (titleEl) {
-        titleEl.textContent =
-          unreadReplies.length > 1
-            ? `@ ${unreadReplies.length} lượt trả lời chưa đọc · ${latestIncomingReplyMsg.author || "Thành viên"}`
-            : `@ ${latestIncomingReplyMsg.author || "Thành viên"} đã trả lời tin nhắn của bạn`;
-      }
-      if (textEl) {
-        textEl.textContent = latestIncomingReplyMsg.text || "";
-      }
-    }
-
-    function markUnreadRepliesAsSeen() {
-      if (!globalUser || !Array.isArray(messages)) return;
-      const seenSet = readSeenReplyIds(globalUser.uid);
-      messages.forEach((m) => {
-        if (m && m.id && m.uid !== globalUser.uid && m.replyTo && m.replyTo.uid === globalUser.uid) {
-          seenSet.add(String(m.id));
-        }
-      });
-      writeSeenReplyIds(globalUser.uid, seenSet);
-      syncIncomingReplyAlert(messages);
-    }
-
-    replyAlertBar.addEventListener("click", (e) => {
-      if (e.target.closest("#lokeyIncomingReplyDismiss")) {
-        markUnreadRepliesAsSeen();
-        return;
-      }
-
-      if (latestIncomingReplyMsg && messagesEl) {
-        const targetId = latestIncomingReplyMsg.id || "";
-        const targetEl = messagesEl.querySelector(`.chat-msg[data-msg-id="${CSS.escape(targetId)}"]`);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-          targetEl.classList.add("is-highlighted");
-          setTimeout(() => targetEl.classList.remove("is-highlighted"), 1400);
-        }
-        markUnreadRepliesAsSeen();
-      }
-    });
-
-    function insertMentionAtCursor(mentionText) {
-      if (!inputEl) return;
-      const maxLen = Number(inputEl.maxLength) || 500;
-      const token = `@${mentionText.trim()} `;
-      const cur = inputEl.value;
-      if (cur.length + token.length > maxLen) return;
-      const start = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : cur.length;
-      const end = typeof inputEl.selectionEnd === "number" ? inputEl.selectionEnd : cur.length;
-      inputEl.value = cur.slice(0, start) + token + cur.slice(end);
-      const nextPos = start + token.length;
-      inputEl.focus();
-      inputEl.setSelectionRange(nextPos, nextPos);
-    }
-
-    function renderAtPopover() {
-      if (!atPopoverEl) return;
-      const recentOthers = [];
-      const seenUids = new Set();
-
-      for (let i = messages.length - 1; i >= 0 && recentOthers.length < 8; i -= 1) {
-        const m = messages[i];
-        if (!m || !m.author) continue;
-        if (globalUser && m.uid === globalUser.uid) continue;
-        const key = m.uid || m.author;
-        if (seenUids.has(key)) continue;
-        seenUids.add(key);
-        recentOthers.push(m);
-      }
-
-      const chipsHtml = [];
-
-      if (latestIncomingReplyMsg && unreadReplyCount > 0) {
-        chipsHtml.push(`
-          <button type="button" class="lokey-at-chip" data-at-action="jump-unread">
-            <span>🔔 Xem ${unreadReplyCount} trả lời chưa đọc</span>
-          </button>
-        `);
-      }
-
-      recentOthers.forEach((m) => {
-        chipsHtml.push(`
-          <button
-            type="button"
-            class="lokey-at-chip"
-            data-at-action="mention"
-            data-at-name="${escapeHtml(m.author)}"
-            data-at-uid="${escapeHtml(m.uid || "")}"
-            data-at-id="${escapeHtml(m.id || "")}"
-            data-at-text="${escapeHtml(m.text || "")}"
-          >
-            <span>@${escapeHtml(m.author)}</span>
-          </button>
-        `);
-      });
-
-      atPopoverEl.innerHTML = chipsHtml.length
-        ? chipsHtml.join("")
-        : `<span class="lokey-reply-composer-snippet">Chưa có thành viên khác trong phòng.</span>`;
-    }
-
     function setReplyTarget(target) {
       activeReplyTarget = target || null;
-      const authorEl = document.getElementById("lokeyReplyTargetAuthor");
-      const textEl = document.getElementById("lokeyReplyTargetText");
+      const authorEl = document.getElementById("lokeyReplyActiveAuthor");
+      const textEl = document.getElementById("lokeyReplyActiveText");
       if (!activeReplyTarget) {
-        replyBarEl.hidden = true;
+        activeReplyBarEl.hidden = true;
         if (authorEl) authorEl.textContent = "";
         if (textEl) textEl.textContent = "";
         return;
       }
-      replyBarEl.hidden = false;
-      if (authorEl) authorEl.textContent = `↩ Đang trả lời ${activeReplyTarget.author}`;
+      activeReplyBarEl.hidden = false;
+      if (authorEl) authorEl.textContent = `Trả lời ${activeReplyTarget.author}`;
       if (textEl) textEl.textContent = activeReplyTarget.text;
       if (inputEl && globalUser) inputEl.focus();
     }
 
-    const cancelReplyBtn = document.getElementById("lokeyReplyCancelBtn");
-    if (cancelReplyBtn) {
-      cancelReplyBtn.addEventListener("click", () => setReplyTarget(null));
+    const closeReplyBtn = document.getElementById("lokeyReplyCloseBtn");
+    if (closeReplyBtn) {
+      closeReplyBtn.addEventListener("click", () => setReplyTarget(null));
+    }
+
+    function syncUnreadMentions(list) {
+      const badgeEl = document.getElementById("lokeyAtUnreadBadge");
+      if (!globalUser || !Array.isArray(list) || !list.length) {
+        unreadMentionMessages = [];
+        cycleMentionIdx = 0;
+        atToggleBtn.classList.remove("has-mention");
+        if (badgeEl) {
+          badgeEl.hidden = true;
+          badgeEl.textContent = "0";
+        }
+        return;
+      }
+
+      const seenSet = readSeenReplyIds(globalUser.uid);
+      unreadMentionMessages = list.filter(
+        (m) => isMentioningCurrentUser(m, globalUser) && !seenSet.has(String(m.id))
+      );
+
+      const cnt = unreadMentionMessages.length;
+      atToggleBtn.classList.toggle("has-mention", cnt > 0);
+      if (badgeEl) {
+        badgeEl.hidden = cnt === 0;
+        badgeEl.textContent = cnt > 99 ? "99+" : String(cnt);
+      }
+    }
+
+    function jumpToAndClearMention(msg) {
+      if (!msg || !msg.id || !messagesEl || !globalUser) return;
+      const targetEl = messagesEl.querySelector(`.chat-msg[data-msg-id="${CSS.escape(String(msg.id))}"]`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetEl.classList.add("is-highlighted");
+        setTimeout(() => targetEl.classList.remove("is-highlighted"), 1400);
+      }
+
+      const seenSet = readSeenReplyIds(globalUser.uid);
+      seenSet.add(String(msg.id));
+      writeSeenReplyIds(globalUser.uid, seenSet);
+      syncUnreadMentions(messages);
     }
 
     atToggleBtn.addEventListener("click", () => {
@@ -2048,36 +1897,10 @@
         promptChatLogin();
         return;
       }
-      renderAtPopover();
-      atPopoverEl.hidden = !atPopoverEl.hidden;
-      if (!atPopoverEl.hidden && emojiPickerEl) {
-        emojiPickerEl.hidden = true;
-        if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
-      }
-    });
-
-    atPopoverEl.addEventListener("click", (e) => {
-      const chip = e.target.closest(".lokey-at-chip");
-      if (!chip) return;
-      const action = chip.dataset.atAction;
-
-      if (action === "jump-unread") {
-        atPopoverEl.hidden = true;
-        replyAlertBar.click();
-        return;
-      }
-
-      if (action === "mention") {
-        const authorName = chip.dataset.atName || "Thành viên";
-        setReplyTarget({
-          id: chip.dataset.atId || "",
-          uid: chip.dataset.atUid || "",
-          author: authorName,
-          text: chip.dataset.atText || ""
-        });
-        insertMentionAtCursor(authorName);
-        atPopoverEl.hidden = true;
-      }
+      if (!unreadMentionMessages.length) return;
+      const target = unreadMentionMessages[cycleMentionIdx % unreadMentionMessages.length];
+      cycleMentionIdx += 1;
+      jumpToAndClearMention(target);
     });
 
     const emojiToggleEl = document.getElementById("chatEmojiToggle");
@@ -2274,14 +2097,13 @@
       }
       if (!user) {
         setReplyTarget(null);
-        atPopoverEl.hidden = true;
         if (emojiPickerEl) {
           emojiPickerEl.hidden = true;
           if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
         }
       }
       renderMessages(messages);
-      syncIncomingReplyAlert(messages);
+      syncUnreadMentions(messages);
     });
 
     renderEmojiGroup(activeEmojiGroupId);
@@ -2304,7 +2126,6 @@
         const willOpen = emojiPickerEl.hidden;
         emojiPickerEl.hidden = !willOpen;
         emojiToggleEl.setAttribute("aria-expanded", String(willOpen));
-        if (willOpen) atPopoverEl.hidden = true;
       });
     }
 
@@ -2354,7 +2175,7 @@
           .map(([id, item]) => ({ ...item, id }))
           .sort((a, b) => (a.time || 0) - (b.time || 0));
         renderMessages(messages);
-        syncIncomingReplyAlert(messages);
+        syncUnreadMentions(messages);
       });
 
       if (formEl && inputEl) {
@@ -2387,7 +2208,6 @@
             await dbRef.push(newMsg);
             inputEl.value = "";
             setReplyTarget(null);
-            atPopoverEl.hidden = true;
             if (emojiPickerEl) {
               emojiPickerEl.hidden = true;
               if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
