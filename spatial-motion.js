@@ -96,6 +96,252 @@
     `;
   }
 
+  /* Style chung cho Floating Reactions, Threaded Reply & Focus / Zen Mode */
+  if (!document.getElementById("lokeyExtendedFeaturesStyle")) {
+    const extStyle = document.createElement("style");
+    extStyle.id = "lokeyExtendedFeaturesStyle";
+    extStyle.textContent = `
+      /* Floating Reactions */
+      .lokey-float-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 120;
+      }
+
+      .lokey-floating-emoji {
+        position: fixed;
+        font-size: 22px;
+        line-height: 1;
+        will-change: transform, opacity;
+        animation: lokeyFloatUp var(--dur, 1350ms) cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+      }
+
+      @keyframes lokeyFloatUp {
+        0% {
+          opacity: 0;
+          transform: translate3d(-50%, 0, 0) scale(0.65) rotate(0deg);
+        }
+        16% {
+          opacity: 1;
+          transform: translate3d(calc(-50% + var(--drift-x, 0px) * 0.25), -24px, 0) scale(1.14) rotate(var(--rot, 8deg));
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(calc(-50% + var(--drift-x, 0px)), calc(-1 * var(--rise-y, 170px)), 0) scale(0.92) rotate(var(--rot, 14deg));
+        }
+      }
+
+      /* Threaded Reply trong Chat */
+      .chat-msg {
+        position: relative;
+      }
+
+      .chat-msg.is-highlighted {
+        outline: 1px solid rgba(129, 140, 248, 0.75);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+        transition: box-shadow 0.25s ease, outline-color 0.25s ease;
+      }
+
+      .chat-msg-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .chat-reply-btn {
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        opacity: 0.62;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 6px;
+        transition: opacity 0.16s ease, background-color 0.16s ease;
+      }
+
+      .chat-reply-btn:hover {
+        opacity: 1;
+        background: rgba(148, 163, 184, 0.16);
+      }
+
+      .chat-quote-box {
+        margin-bottom: 6px;
+        padding: 6px 10px;
+        border-left: 2.5px solid rgba(129, 140, 248, 0.85);
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.34);
+        font-size: 12px;
+        line-height: 1.35;
+        cursor: pointer;
+      }
+
+      :root[data-theme="light"] .chat-quote-box {
+        background: rgba(148, 163, 184, 0.14);
+      }
+
+      .chat-quote-author {
+        font-weight: 700;
+        margin-bottom: 2px;
+        opacity: 0.9;
+      }
+
+      .chat-quote-text {
+        opacity: 0.78;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .lokey-reply-composer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        border-radius: 12px;
+        background: rgba(99, 102, 241, 0.14);
+        border: 1px solid rgba(129, 140, 248, 0.32);
+        font-size: 12px;
+      }
+
+      .lokey-reply-composer-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .lokey-reply-composer-label {
+        font-weight: 700;
+        color: #c7d2fe;
+      }
+
+      :root[data-theme="light"] .lokey-reply-composer-label {
+        color: #3730a3;
+      }
+
+      .lokey-reply-composer-snippet {
+        opacity: 0.78;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .lokey-reply-cancel-btn {
+        border: 0;
+        background: rgba(148, 163, 184, 0.18);
+        color: inherit;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      /* Focus / Zen Mode */
+      .lokey-zen-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(15, 23, 42, 0.55);
+        color: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+        transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      :root[data-theme="light"] .lokey-zen-toggle-btn {
+        background: rgba(255, 255, 255, 0.75);
+      }
+
+      .lokey-zen-toggle-btn:hover {
+        transform: translateY(-1px);
+        border-color: rgba(129, 140, 248, 0.55);
+      }
+
+      body.lokey-zen-mode .site-header,
+      body.lokey-zen-mode .site-footer,
+      body.lokey-zen-mode .space-bg,
+      body.lokey-zen-mode .lokey-bottom-bar {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.22s ease;
+      }
+
+      body.lokey-zen-mode {
+        padding-top: 24px !important;
+        padding-bottom: 48px !important;
+      }
+
+      body.lokey-zen-mode .container,
+      body.lokey-zen-mode article,
+      body.lokey-zen-mode main {
+        max-width: 740px !important;
+      }
+
+      .lokey-zen-exit-float {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 130;
+        display: none;
+      }
+
+      body.lokey-zen-mode .lokey-zen-exit-float {
+        display: inline-flex;
+      }
+    `;
+    document.head.appendChild(extStyle);
+  }
+
+  /* Lớp hiệu ứng bay dùng chung (Floating Reactions) */
+  const floatLayer = document.createElement("div");
+  floatLayer.className = "lokey-float-layer";
+  floatLayer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(floatLayer);
+
+  function spawnFloatingEmoji(emoji, originEl, burstCount = 1) {
+    if (!emoji) return;
+    const rect = originEl ? originEl.getBoundingClientRect() : null;
+    const baseX = rect ? rect.left + rect.width / 2 : window.innerWidth * 0.5;
+    const baseY = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.7;
+
+    for (let i = 0; i < burstCount; i += 1) {
+      const el = document.createElement("span");
+      el.className = "lokey-floating-emoji";
+      el.textContent = emoji;
+
+      const jitterX = (Math.random() - 0.5) * (burstCount > 1 ? 46 : 16);
+      const driftX = (Math.random() - 0.5) * 90;
+      const riseY = 135 + Math.random() * 90;
+      const rot = (Math.random() - 0.5) * 34;
+      const dur = 1150 + Math.round(Math.random() * 450);
+
+      el.style.left = `${(baseX + jitterX).toFixed(1)}px`;
+      el.style.top = `${baseY.toFixed(1)}px`;
+      el.style.setProperty("--drift-x", `${driftX.toFixed(1)}px`);
+      el.style.setProperty("--rise-y", `${riseY.toFixed(0)}px`);
+      el.style.setProperty("--rot", `${rot.toFixed(1)}deg`);
+      el.style.setProperty("--dur", `${dur}ms`);
+
+      floatLayer.appendChild(el);
+      setTimeout(() => el.remove(), dur + 80);
+    }
+  }
+
   /* 0.5. Chế độ Mobile App-like: Bottom Navigation Bar + Cử chỉ vuốt một tay */
   function initMobileAppExperience() {
     if (!document.getElementById("lokeyMobileAppStyle")) {
@@ -193,7 +439,6 @@
             box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.32);
           }
 
-          /* Chỉ báo vuốt ngang chuyển tab */
           .lokey-swipe-pill {
             position: fixed;
             top: 50%;
@@ -234,7 +479,6 @@
             transform: translateY(-50%) scale(1);
           }
 
-          /* Chỉ báo kéo xuống để làm mới */
           .lokey-ptr-indicator {
             position: fixed;
             top: 12px;
@@ -302,7 +546,7 @@
     const currentIdx = SITE_NAV_ITEMS.findIndex((it) => it.nav === page);
     let touchStartX = 0;
     let touchStartY = 0;
-    let swipeMode = null; /* "horizontal" | "pull" | "ignored" */
+    let swipeMode = null;
     let deltaX = 0;
     let deltaY = 0;
 
@@ -353,7 +597,6 @@
         }
 
         if (swipeMode === "horizontal") {
-          /* Vuốt sang trái (deltaX < 0) -> sang tab kế tiếp; vuốt sang phải (deltaX > 0) -> về tab trước */
           const targetIdx =
             page === "post"
               ? deltaX > 0
@@ -424,6 +667,57 @@
   }
 
   initMobileAppExperience();
+
+  /* 0.6. Chế độ tập trung đọc (Focus / Zen Mode) cho trang bài viết */
+  function initFocusZenMode() {
+    if (page !== "post") return;
+
+    const ZEN_KEY = "lokey-zen-mode";
+    let zenEnabled = localStorage.getItem(ZEN_KEY) === "on";
+
+    const exitFloatBtn = document.createElement("button");
+    exitFloatBtn.type = "button";
+    exitFloatBtn.className = "lokey-zen-toggle-btn lokey-zen-exit-float";
+    exitFloatBtn.textContent = "✕ Thoát tập trung";
+    document.body.appendChild(exitFloatBtn);
+
+    const headerBtn = document.createElement("button");
+    headerBtn.type = "button";
+    headerBtn.className = "lokey-zen-toggle-btn";
+    headerBtn.id = "lokeyZenToggleBtn";
+
+    function syncZenUI() {
+      document.body.classList.toggle("lokey-zen-mode", zenEnabled);
+      headerBtn.textContent = zenEnabled ? "✦ Đang tập trung" : "✦ Tập trung đọc";
+      headerBtn.setAttribute("aria-pressed", String(zenEnabled));
+    }
+
+    function toggleZen() {
+      zenEnabled = !zenEnabled;
+      localStorage.setItem(ZEN_KEY, zenEnabled ? "on" : "off");
+      syncZenUI();
+    }
+
+    headerBtn.addEventListener("click", toggleZen);
+    exitFloatBtn.addEventListener("click", toggleZen);
+
+    const articleTarget =
+      document.getElementById("articleTitle")?.parentElement ||
+      document.querySelector("article, main .container, main");
+
+    if (articleTarget && !document.getElementById("lokeyZenToggleBtn")) {
+      const bar = document.createElement("div");
+      bar.style.marginBottom = "14px";
+      bar.style.display = "flex";
+      bar.style.justifyContent = "flex-end";
+      bar.appendChild(headerBtn);
+      articleTarget.prepend(bar);
+    }
+
+    syncZenUI();
+  }
+
+  initFocusZenMode();
 
   /* 1. Đổi chế độ Tối vũ trụ <-> Sáng sương lam + lưu lựa chọn */
   const toggleBtn = document.getElementById("themeToggle");
@@ -794,7 +1088,7 @@
     }
   }
 
-  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) trên Trang chủ */
+  /* 6. Hộp Feed (4 phần) + Box nổi Bài viết mới nhất (6 phần) + Floating Reactions */
   let renderHomeLatestSpotlight = null;
 
   if (page === "home") {
@@ -865,6 +1159,14 @@
     };
 
     const REACTION_KEYS = ["like", "love", "haha", "sad", "fire"];
+    const REACTION_EMOJIS = {
+      like: "👍",
+      love: "❤️",
+      haha: "😂",
+      sad: "😢",
+      fire: "🔥"
+    };
+
     let feedItems = [
       {
         id: "f1",
@@ -957,6 +1259,48 @@
 
     if (reactionsWrapEl) {
       let isReacting = false;
+      let holdTimer = null;
+      let holdBurstInterval = null;
+      let didHoldBurst = false;
+
+      function getPillEmoji(pill, key) {
+        const iconSpan = pill.querySelector("span:first-child");
+        const txt = iconSpan && iconSpan.textContent ? iconSpan.textContent.trim() : "";
+        return txt || REACTION_EMOJIS[key] || "✨";
+      }
+
+      function clearHoldTimers() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        if (holdBurstInterval) {
+          clearInterval(holdBurstInterval);
+          holdBurstInterval = null;
+        }
+      }
+
+      reactionsWrapEl.addEventListener("pointerdown", (e) => {
+        const pill = e.target.closest(".react-pill");
+        if (!pill) return;
+        const key = pill.dataset.react;
+        if (!REACTION_KEYS.includes(key)) return;
+        const emoji = getPillEmoji(pill, key);
+        didHoldBurst = false;
+
+        clearHoldTimers();
+        holdTimer = setTimeout(() => {
+          didHoldBurst = true;
+          spawnFloatingEmoji(emoji, pill, 4);
+          holdBurstInterval = setInterval(() => {
+            spawnFloatingEmoji(emoji, pill, 3);
+          }, 190);
+        }, 280);
+      });
+
+      ["pointerup", "pointercancel", "pointerleave"].forEach((evtName) => {
+        reactionsWrapEl.addEventListener(evtName, clearHoldTimers);
+      });
 
       reactionsWrapEl.addEventListener("click", async (e) => {
         const pill = e.target.closest(".react-pill");
@@ -964,6 +1308,11 @@
 
         const key = pill.dataset.react;
         if (!REACTION_KEYS.includes(key)) return;
+
+        if (didHoldBurst) {
+          didHoldBurst = false;
+          return;
+        }
 
         if (!globalUser) {
           loginModal.open(
@@ -987,6 +1336,7 @@
         try {
           if (nextChoice) {
             await userReactRef.set(nextChoice);
+            spawnFloatingEmoji(getPillEmoji(pill, key), pill, 2);
           } else {
             await userReactRef.remove();
           }
@@ -1259,7 +1609,7 @@
     attachSpatialEffects(activeGrids);
   })();
 
-  /* 9. Phòng chat thời gian thực */
+  /* 9. Phòng chat thời gian thực + Threaded Reply */
   if (page === "chat") {
     if (!document.getElementById("lokeyChatSubtleScrollStyle")) {
       const st = document.createElement("style");
@@ -1351,6 +1701,43 @@
     if (statusEl) {
       statusEl.style.width = "100%";
       statusEl.style.maxWidth = "100%";
+    }
+
+    let activeReplyTarget = null;
+    const replyBarEl = document.createElement("div");
+    replyBarEl.className = "lokey-reply-composer-bar";
+    replyBarEl.hidden = true;
+    replyBarEl.innerHTML = `
+      <div class="lokey-reply-composer-info">
+        <div class="lokey-reply-composer-label" id="lokeyReplyTargetAuthor"></div>
+        <div class="lokey-reply-composer-snippet" id="lokeyReplyTargetText"></div>
+      </div>
+      <button type="button" class="lokey-reply-cancel-btn" id="lokeyReplyCancelBtn">Hủy</button>
+    `;
+
+    if (formEl) {
+      formEl.parentElement.insertBefore(replyBarEl, formEl);
+    }
+
+    function setReplyTarget(target) {
+      activeReplyTarget = target || null;
+      const authorEl = document.getElementById("lokeyReplyTargetAuthor");
+      const textEl = document.getElementById("lokeyReplyTargetText");
+      if (!activeReplyTarget) {
+        replyBarEl.hidden = true;
+        if (authorEl) authorEl.textContent = "";
+        if (textEl) textEl.textContent = "";
+        return;
+      }
+      replyBarEl.hidden = false;
+      if (authorEl) authorEl.textContent = `↩ Đang trả lời ${activeReplyTarget.author}`;
+      if (textEl) textEl.textContent = activeReplyTarget.text;
+      if (inputEl && globalUser) inputEl.focus();
+    }
+
+    const cancelReplyBtn = document.getElementById("lokeyReplyCancelBtn");
+    if (cancelReplyBtn) {
+      cancelReplyBtn.addEventListener("click", () => setReplyTarget(null));
     }
 
     const emojiToggleEl = document.getElementById("chatEmojiToggle");
@@ -1473,13 +1860,32 @@
       messagesEl.innerHTML = list
         .map((m) => {
           const isSelf = Boolean(globalUser && m.uid && m.uid === globalUser.uid);
+          const msgId = escapeHtml(m.id || "");
+          const replyHtml =
+            m.replyTo && m.replyTo.text
+              ? `
+                <div class="chat-quote-box" data-jump-to="${escapeHtml(m.replyTo.id || "")}" title="Nhấn để xem tin nhắn gốc">
+                  <div class="chat-quote-author">↩ ${escapeHtml(m.replyTo.author || "Thành viên")}</div>
+                  <div class="chat-quote-text">${escapeHtml(m.replyTo.text)}</div>
+                </div>
+              `
+              : "";
+
           return `
-            <div class="chat-msg${isSelf ? " is-self" : ""}">
+            <div class="chat-msg${isSelf ? " is-self" : ""}" data-msg-id="${msgId}">
               <div class="chat-msg-head">
                 <span class="chat-author">${escapeHtml(m.author || "Thành viên")}</span>
                 <span>·</span>
                 <span>${formatTime(m.time)}</span>
+                <button
+                  type="button"
+                  class="chat-reply-btn"
+                  data-reply-id="${msgId}"
+                  data-reply-author="${escapeHtml(m.author || "Thành viên")}"
+                  data-reply-text="${escapeHtml(m.text || "")}"
+                >↩ Trả lời</button>
               </div>
+              ${replyHtml}
               <div class="chat-msg-text">${escapeHtml(m.text)}</div>
             </div>
           `;
@@ -1488,15 +1894,48 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
+    if (messagesEl) {
+      messagesEl.addEventListener("click", (e) => {
+        const replyBtn = e.target.closest(".chat-reply-btn");
+        if (replyBtn) {
+          if (!globalUser) {
+            promptChatLogin();
+            return;
+          }
+          setReplyTarget({
+            id: replyBtn.dataset.replyId || "",
+            author: replyBtn.dataset.replyAuthor || "Thành viên",
+            text: replyBtn.dataset.replyText || ""
+          });
+          return;
+        }
+
+        const quoteBox = e.target.closest(".chat-quote-box");
+        if (quoteBox) {
+          const targetId = quoteBox.dataset.jumpTo;
+          if (!targetId) return;
+          const targetMsg = messagesEl.querySelector(`.chat-msg[data-msg-id="${CSS.escape(targetId)}"]`);
+          if (targetMsg) {
+            targetMsg.scrollIntoView({ behavior: "smooth", block: "center" });
+            targetMsg.classList.add("is-highlighted");
+            setTimeout(() => targetMsg.classList.remove("is-highlighted"), 1300);
+          }
+        }
+      });
+    }
+
     onGlobalAuthChange((user) => {
       if (inputEl) {
         inputEl.placeholder = user
           ? "Nhập tin nhắn và nhấn Enter..."
           : "Bấm vào đây để đăng nhập và trò chuyện...";
       }
-      if (!user && emojiPickerEl) {
-        emojiPickerEl.hidden = true;
-        if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
+      if (!user) {
+        setReplyTarget(null);
+        if (emojiPickerEl) {
+          emojiPickerEl.hidden = true;
+          if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
+        }
       }
       renderMessages(messages);
     });
@@ -1566,7 +2005,9 @@
 
       dbRef.limitToLast(120).on("value", (snap) => {
         const val = snap.val() || {};
-        messages = Object.values(val).sort((a, b) => (a.time || 0) - (b.time || 0));
+        messages = Object.entries(val)
+          .map(([id, item]) => ({ ...item, id }))
+          .sort((a, b) => (a.time || 0) - (b.time || 0));
         renderMessages(messages);
       });
 
@@ -1587,9 +2028,18 @@
             time: Date.now()
           };
 
+          if (activeReplyTarget && activeReplyTarget.text) {
+            newMsg.replyTo = {
+              id: activeReplyTarget.id || "",
+              author: activeReplyTarget.author || "Thành viên",
+              text: String(activeReplyTarget.text).slice(0, 140)
+            };
+          }
+
           try {
             await dbRef.push(newMsg);
             inputEl.value = "";
+            setReplyTarget(null);
             if (emojiPickerEl) {
               emojiPickerEl.hidden = true;
               if (emojiToggleEl) emojiToggleEl.setAttribute("aria-expanded", "false");
