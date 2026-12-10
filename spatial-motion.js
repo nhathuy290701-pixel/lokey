@@ -211,6 +211,10 @@
         font-size: 12px;
       }
 
+      .lokey-reply-active-bar[hidden] {
+        display: none !important;
+      }
+
       :root[data-theme="light"] .lokey-reply-active-bar {
         background: rgba(241, 245, 249, 0.9);
       }
@@ -1834,17 +1838,20 @@
       activeReplyTarget = target || null;
       const authorEl = document.getElementById("lokeyReplyActiveAuthor");
       const textEl = document.getElementById("lokeyReplyActiveText");
-      if (!activeReplyTarget) {
+      if (!activeReplyTarget || !activeReplyTarget.text) {
+        activeReplyTarget = null;
         activeReplyBarEl.hidden = true;
         if (authorEl) authorEl.textContent = "";
         if (textEl) textEl.textContent = "";
         return;
       }
       activeReplyBarEl.hidden = false;
-      if (authorEl) authorEl.textContent = `Trả lời ${activeReplyTarget.author}`;
+      if (authorEl) authorEl.textContent = `Trả lời ${activeReplyTarget.author || "Thành viên"}`;
       if (textEl) textEl.textContent = activeReplyTarget.text;
       if (inputEl && globalUser) inputEl.focus();
     }
+
+    setReplyTarget(null);
 
     const closeReplyBtn = document.getElementById("lokeyReplyCloseBtn");
     if (closeReplyBtn) {
